@@ -1,0 +1,46 @@
+import http.client,json,re,os,socket,subprocess,time,urllib.parse
+PIN=re.search(r'pin (\d+)',open('/tmp/dev.log').read()).group(1)
+def rq(m,p,b=None,h=None,raw=False):
+    c=http.client.HTTPConnection('127.0.0.1',8080,timeout=20)
+    c.request(m,p,b,h or {}); r=c.getresponse(); d=r.read()
+    return r.status,(d if raw else json.loads(d)),r
+ok=lambda n,c,x='':print(('PASS ' if c else 'FAIL ')+n,x if not c else '')
+X={'X-Art-Frame':'1'}
+ok('page',rq('GET','/',raw=True)[0]==200)
+ok('state needs sign-in',rq('GET','/api/state')[0]==401)
+ok('thumb needs sign-in',rq('GET','/thumb/x')[0]==401)
+ok('upload needs sign-in',rq('PUT','/api/upload?name=a.png',b'x'*3000000,X)[0]==401)
+ok('header needed',rq('POST','/api/login',json.dumps({'pin':PIN}))[0]==403)
+ok('wrong code',rq('POST','/api/login','{"pin":"1"}',X)[0]==401)
+s,_,r=rq('POST','/api/login',json.dumps({'pin':PIN[:3]+' '+PIN[3:]}),X); ck=r.getheader('Set-Cookie'); ok('login',s==200)
+H=dict(X,Cookie=ck.split(';')[0])
+for f in sorted(os.listdir('/tmp/art')):
+    s,j,_=rq('PUT','/api/upload?name='+urllib.parse.quote(f),open('/tmp/art/'+f,'rb').read(),H); ok('upload '+f,s==200,j)
+ids=[i['id'] for i in j['items']]; ok('names',any(i['name']=='Clip ü & 1' and i['type']=='video' for i in j['items']),j)
+for i in j['items']: ok('bytes '+i['name'],any(open('/tmp/lib/'+i['file'],'rb').read()==open('/tmp/art/'+f,'rb').read() for f in os.listdir('/tmp/art')))
+ok('bad type',rq('PUT','/api/upload?name=x.exe',b'x',H)[0]==415)
+ok('path trick',rq('PUT','/api/upload?name='+urllib.parse.quote('../../evil.png'),b'x',H)[1]['items'][-1]['name']=='evil' and not os.path.exists('/tmp/evil.png'))
+ok('thumb traversal',rq('GET','/thumb/../library.json',None,H)[0]==404)
+def link(u):return rq('POST','/api/link',json.dumps({'url':u}),H)
+s,j,_=link('http://127.0.0.1:9191/Study%201.png'); ok('link image saved',s==200 and j['items'][-1]['type']=='image' and j['items'][-1]['name']=='Study 1',j)
+s,j,_=link('http://127.0.0.1:9191/'); ok('link page is live',s==200 and j['items'][-1]['type']=='web',j)
+ok('link 404',link('http://127.0.0.1:9191/none.png')[0]==400)
+print('   ',link('http://nope.invalid/x.png')[1]); ok('file: refused',link('file:///etc/passwd')[0]==400)
+s,j,_=link('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciLz4='); ok('on-chain svg',open('/tmp/lib/'+j['items'][-1]['file']).read()=='<svg xmlns="http://www.w3.org/2000/svg"/>')
+s,j,_=link('data:text/html,%3Cb%3Ea+b%3C/b%3E'); ok('on-chain html',j['items'][-1]['type']=='web' and open('/tmp/lib/'+j['items'][-1]['file']).read()=='<b>a+b</b>')
+# cut-off upload leaves nothing behind
+k=socket.create_connection(('127.0.0.1',8080));k.sendall(('PUT /api/upload?name=cut.png HTTP/1.1\r\nX-Art-Frame: 1\r\nCookie: %s\r\nContent-Length: 99999\r\n\r\nabc'%H['Cookie']).encode());k.close();time.sleep(.5)
+ok('cut upload cleaned',not [f for f in os.listdir('/tmp/lib') if f.endswith('.part')] and not any(i['name']=='cut' for i in rq('GET','/api/state',None,H)[1]['items']))
+def item(i,a,v=''):return rq('POST','/api/item',json.dumps({'id':i,'action':a,'value':v}),H)
+n=len(j['items'])
+ok('later',[i['id'] for i in item(ids[0],'later')[1]['items']][1]==ids[0]); item(ids[0],'earlier')
+ok('rename',item(ids[0],'rename','Blue <b>')[1]['items'][0]['name']=='Blue <b>')
+ok('hide',item(ids[0],'hide')[1]['items'][0]['hidden']); item(ids[0],'unhide')
+for i in rq('GET','/api/state',None,H)[1]['items'][n-5:]: item(i['id'],'delete')
+j=rq('GET','/api/state',None,H)[1]; ok('delete',len(j['items'])==n-5 and len([f for f in os.listdir('/tmp/lib') if f not in('library.json','library.bak.json')])==n-5,os.listdir('/tmp/lib'))
+st=rq('POST','/api/settings','{"seconds":1,"rotation":45,"background":"red","sleepFrom":"25:00","fill":true}',H)[1]['settings']
+ok('settings checked',st['seconds']==5 and st['rotation']==0 and st['background']=='#000000' and st['sleepFrom']=='23:00' and st['fill'],st)
+rq('POST','/api/settings','{"seconds":60,"fill":false}',H)
+for _ in range(5): s=rq('POST','/api/login','{"pin":"000001"}',X)[0]
+ok('lock after 5',rq('POST','/api/login',json.dumps({'pin':PIN}),X)[0]==429)
+open('/tmp/cookie','w').write(H['Cookie'].split('=')[1])

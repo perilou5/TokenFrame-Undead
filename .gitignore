@@ -1,0 +1,10 @@
+# Your signing key: never publish it. Anyone holding it could sign updates that install over your app.
+sign.keystore
+*.keystore
+*.jks
+# Build output
+out/
+*.apk
+*.idsig
+*.zip
+__pycache__/

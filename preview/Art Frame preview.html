@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Art Frame preview</title>
+<style>
+:root{--wall:#e4e8e6;--card:#f6f8f7;--ink:#17211f;--soft:#56635f;--line:#c6cecb;--key:#1d4e57;--onkey:#fff;--bad:#a5321f;--wood:#8a6a3a}
+@media(prefers-color-scheme:dark){:root{--wall:#151b1a;--card:#1f2726;--ink:#e8eeec;--soft:#9dacA7;--line:#36413f;--key:#7fc0c9;--onkey:#0d1a1c;--bad:#f09080;--wood:#a5824c}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--wall);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px calc(40px + env(safe-area-inset-bottom))}
+main,#login,#picker,#editor{max-width:760px;margin:0 auto}
+h1{font-size:20px;margin:0}h2{font-size:17px;margin:34px 0 12px}
+p{margin:0}.soft{color:var(--soft);font-size:14px}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:11px 16px;min-height:46px;cursor:pointer}
+button.key{background:var(--key);border-color:var(--key);color:var(--onkey);font-weight:600}
+button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--key);outline-offset:2px}
+input,select{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:10px 12px;min-height:46px;width:100%;min-width:0}
+#login{padding-top:16vh;max-width:340px}
+#login h1{font-size:28px;margin-bottom:8px}#login form{margin-top:22px;display:grid;gap:12px}
+#pin{font-size:28px;letter-spacing:.28em;text-align:center;font-variant-numeric:tabular-nums}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:18px 0 14px}
+#now{text-align:center}
+#nowpic{display:inline-flex;align-items:center;justify-content:center;border:9px solid var(--wood);background:#000;width:min(100%,380px,calc(54vh*var(--shape,1.33)));aspect-ratio:var(--shape,1.33);box-shadow:0 10px 22px -12px rgba(0,0,0,.55);color:#cfd6d4;overflow:hidden}
+#nowpic{flex-direction:column;position:relative;container-type:size}
+#nowart{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center}#nowart img{width:100%;height:100%;object-fit:var(--fit,contain)}
+#nowtag{width:100%;padding:0 4cqmin;flex:none;height:10.3cqmin;display:flex;flex-direction:column;justify-content:center;text-align:right;line-height:1.3}
+#nowtag>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nowtag b{font-size:3.3cqmin;font-weight:400}#nowtag span{font-size:2.5cqmin;opacity:.75}
+#nowtag.over{position:absolute;bottom:4.2cqmin;right:4cqmin;width:auto;max-width:92%;height:auto;padding:1.6cqmin 3.2cqmin;border-radius:1cqmin;background:rgba(21,19,17,.8);color:#f2efe8!important;transition:opacity .9s}#nowtag.gone{opacity:0}
+#nowby{margin:-10px 0 14px}#nowby:empty{display:none}
+#nowname{font-weight:600;margin:14px 0 12px;overflow-wrap:anywhere}
+.row{display:flex;gap:10px}.row>*{flex:1}
+#now .row{max-width:380px;margin:0 auto}
+#add{display:grid;gap:10px}#link{display:flex;gap:10px}#link input{flex:1}
+#drop.over{outline:3px dashed var(--key);outline-offset:8px;border-radius:8px}
+#ups div{display:grid;grid-template-columns:1fr auto;gap:2px 10px;font-size:14px;margin-top:8px}
+#ups span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ups progress{grid-column:1/-1;width:100%;height:6px;accent-color:var(--key)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px;list-style:none;margin:0;padding:0}
+#grid button{display:block;width:100%;padding:0;border:0;background:none;text-align:left;min-height:0;border-radius:4px}
+.pic{display:flex;align-items:center;justify-content:center;aspect-ratio:1;background:#0c1110;color:#cfd6d4;border-radius:4px;overflow:hidden;font-size:13px;position:relative}
+.pic img{width:100%;height:100%;object-fit:contain}
+.on .pic{box-shadow:0 0 0 3px var(--wall),0 0 0 6px var(--wood)}
+.off .pic{opacity:.35}
+.name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;font-size:13px;line-height:1.3;margin-top:7px;overflow:hidden;overflow-wrap:anywhere}
+#set label{display:grid;grid-template-columns:1fr minmax(0,170px);align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+#set input[type=checkbox]{width:24px;height:24px;min-height:0;justify-self:end;accent-color:var(--key)}
+#set input[type=color]{padding:5px}
+#times{display:flex;gap:8px;align-items:center;padding-bottom:12px}
+dialog{border:0;border-radius:12px;background:var(--card);color:var(--ink);width:min(92vw,360px);padding:20px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:8px}
+.bad{color:var(--bad)}
+#picker header,#editor header{align-items:center;position:sticky;top:0;background:var(--wall);z-index:2;padding:12px 0}
+#picker header button,#editor header button{min-height:42px;padding:8px 14px}
+#chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px;padding:0;list-style:none}
+#chips li{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--card);padding-left:12px;font-size:14px}
+#chips button{border:0;background:none;padding:8px 12px;min-height:42px;color:var(--soft)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;gap:12px}
+.panel h2{margin:0}.panel ol{margin:0;padding-left:22px;display:grid;gap:6px}a{color:var(--key)}
+.inline{display:flex;gap:10px}.inline input{flex:1}
+#filter{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0 8px}
+#spamrow{display:flex;gap:10px;align-items:center;font-size:14px;margin:8px 0 14px}#spamrow input{width:22px;height:22px;min-height:0;accent-color:var(--key)}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:16px 12px}
+.picks button{position:relative;display:block;align-self:start;padding:0;border:0;background:none;text-align:left;min-height:0;border-radius:4px;min-width:0;width:100%}
+.picks .name+.name{margin-top:0;color:var(--soft);font-size:12px}
+.picks [aria-pressed=true] .pic{box-shadow:0 0 0 3px var(--wall),0 0 0 6px var(--key)}
+.picks button:disabled{opacity:1}.picks button:disabled .pic img{opacity:.35}
+.num{position:absolute;right:6px;top:6px;min-width:26px;height:26px;border-radius:13px;background:var(--key);color:var(--onkey);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;padding:0 7px}
+#shows{list-style:none;margin:0 0 12px;padding:0}#shows li{display:flex;gap:10px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
+#shows .t{flex:1;min-width:0}#shows .t b{display:block;overflow-wrap:anywhere}#shows li.on b::after{content:" (playing)";font-weight:400;color:var(--wood)}
+#eset label{display:grid;gap:5px;margin-bottom:14px}#eset .two{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}#eset input[type=checkbox]{width:24px;height:24px;min-height:0;margin:11px auto;accent-color:var(--key)}
+.tag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;padding:2px 7px;border-radius:5px}
+#bar,#ebar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--wall);margin-top:18px}#bar button{width:100%}#ebar{display:flex;gap:10px}#ebar button{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:var(--wall);padding:11px 16px;border-radius:8px;max-width:90vw;width:max-content;z-index:9}
+#demo{max-width:430px;margin:0 auto;padding:10px 0;font-size:13px;color:var(--soft);text-align:center;border-bottom:1px solid var(--line)}main,#picker{max-width:430px!important}</style></head><body><p id="demo">Preview with made-up art and a pretend wallet</p>
+<section id="login" hidden><h1>Art Frame</h1><p class="soft">Enter the 6-digit code on the frame's screen. If art is playing, click or tap the frame and choose “Connect a phone”.</p>
+<form><input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="7" aria-label="Code"><button class="key">Connect</button><p class="bad" id="pinbad" role="alert"></p></form></section>
+
+<main hidden>
+<header><h1>Art Frame</h1><p class="soft" id="state" aria-live="polite"></p></header>
+<section id="now"><div id="nowpic"><div id="nowart"></div><div id="nowtag" hidden><b></b><span></span></div></div><p id="nowname"></p><p id="nowby" class="soft"></p>
+<div class="row"><button data-do="previous">Previous</button><button id="hold">Hold</button><button data-do="next">Next</button></div></section>
+
+<h2>Add art</h2>
+<section id="add"><button class="key" id="wallet">Choose from my wallet</button>
+<div id="drop"><button id="choose" style="width:100%">Upload pictures or videos</button></div>
+<input type="file" id="files" multiple hidden accept="image/*,video/*,.svg,.gif,.webp,.mkv,.html,.htm">
+<form id="link"><input id="url" aria-label="Link" placeholder="Or paste a link" autocapitalize="off" autocomplete="off"><button>Add</button></form>
+<p class="soft">A link straight to a picture or video is saved on the frame. A web page, such as a live generative piece, opens on the frame each time.</p>
+<div id="ups"></div><div id="jobs"></div></section>
+
+<h2 id="count">On the frame</h2><ul id="grid"></ul><p class="soft" id="empty">Nothing here yet. Choose your first piece above.</p>
+
+<div id="showbox"><h2>Slideshows</h2><ul id="shows"></ul><button id="newshow" style="width:100%">New slideshow</button></div>
+
+<h2>Display</h2>
+<p class="soft" id="own2" hidden>The slideshow playing now uses its own time and shuffle.</p>
+<section id="set">
+<label>Time per piece<select data-k="seconds"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option><option value="86400">1 day</option></select></label>
+<label>Shuffle<input type="checkbox" data-k="shuffle"></label>
+<label>Size<select data-k="fill"><option value="false">Show all of it</option><option value="true">Fill the screen</option></select></label>
+<label>Turn<select data-k="rotation"><option value="0">None</option><option value="90">90° right</option><option value="180">Upside down</option><option value="270">90° left</option></select></label>
+<label>Title tag<select data-k="tag"><option value="always">Always, below the art</option><option value="change">12 seconds, then fades</option><option value="off">Off</option></select></label>
+<label>Color around art<input type="color" data-k="background"></label>
+<label>Video sound<input type="checkbox" data-k="sound"></label>
+<label>Dark at night<input type="checkbox" data-k="sleep"></label>
+<div id="times"><input type="time" data-k="sleepFrom" aria-label="Dark from"><span>to</span><input type="time" data-k="sleepTo" aria-label="Dark until"></div>
+<label>Ask for a code to connect<input type="checkbox" data-k="askCode"></label>
+<p class="soft" id="info"></p></section>
+
+<h2>Backup</h2>
+<section id="backup"><div class="row"><button id="savesetup">Save my setup</button><button id="loadsetup">Load a setup</button></div><input type="file" id="setupfile" accept=".json,application/json" hidden>
+<p class="soft" style="margin-top:10px">A setup file holds your wallets, the NFTs you hung, titles, slideshows and display settings. It leaves out your Alchemy key, uploads and pasted links.</p></section>
+
+<h2>App</h2>
+<section id="appbox"><p id="ver"></p><button id="upd" style="width:100%;margin-top:10px">Update the app</button><input type="file" id="apk" accept=".apk,application/vnd.android.package-archive" hidden>
+<p class="soft" style="margin-top:10px">Choose a newer ArtFrame.apk from your computer. Android then shows a confirmation on the frame's screen, which needs one click or tap there. Your art and settings stay.</p></section>
+</main>
+
+<section id="picker" hidden>
+<header><h1>My wallet</h1><button id="back">Done</button></header>
+<form class="panel" id="keyform" hidden><h2>One-time setup</h2>
+<p>The frame reads your wallet through Alchemy, an NFT data service. It needs a free key from them.</p>
+<ol><li>Sign up at <a href="https://dashboard.alchemy.com" target="_blank" rel="noopener">dashboard.alchemy.com</a> on the free plan.</li><li>Create an app and turn on the networks your NFTs are on.</li><li>Copy its API key and paste it here.</li></ol>
+<input id="key" type="password" autocomplete="off" aria-label="Alchemy API key" placeholder="API key"><button class="key">Save key</button>
+<p class="soft">The key stays on the frame. It can only look things up, never move anything.</p></form>
+<div id="own" hidden><ul id="chips"></ul>
+<form class="inline" id="addwallet"><input id="addr" aria-label="Wallet address or ENS name" placeholder="0x address or name.eth" autocapitalize="off" autocomplete="off" spellcheck="false"><button>Add wallet</button></form>
+<p class="soft" id="watch" style="margin-top:8px">Public address only. You never connect or sign anything, and the frame never needs a recovery phrase.</p>
+<div id="filter"><input id="find" type="search" placeholder="Search" aria-label="Search NFTs"><select id="col" aria-label="Collection"></select></div>
+<p class="soft" id="progress" aria-live="polite"></p>
+<label id="spamrow"><input type="checkbox" id="spam"><span></span></label>
+<div id="nfts" class="picks"></div><button id="more" style="width:100%;margin-top:16px">Show more</button>
+<p style="margin-top:26px"><button id="rekey">Change Alchemy key</button></p>
+<div id="bar"><button class="key" id="hang"></button></div></div></section>
+
+<section id="editor" hidden>
+<header><h1 id="etitle"></h1><button id="ecancel">Cancel</button></header>
+<div id="eset"><label>Name<input id="ename" maxlength="60" placeholder="Living room evenings"></label>
+<div class="two"><label>Change every<select id="esec"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option><option value="86400">1 day</option></select></label><label>Shuffle<input type="checkbox" id="eshuf"></label></div></div>
+<p class="soft" style="margin-bottom:14px">Tap pieces in the order you want them to play.</p>
+<div id="epicks" class="picks"></div>
+<button id="ewallet" style="width:100%;margin-top:18px">Add more from my wallet</button>
+<button id="edel" class="bad" style="width:100%;margin-top:10px">Delete slideshow</button>
+<div id="ebar"><button id="esave">Save</button><button class="key" id="eplay">Save and play</button></div></section>
+
+<dialog id="sheet"><h2></h2><div class="stack">
+<button class="key" data-a="show">Show now</button><button data-a="hide"></button><button data-a="live"></button><button data-a="fit"></button><button data-a="tag">Edit title and artist</button>
+<div class="row"><button data-a="earlier">Move earlier</button><button data-a="later">Move later</button></div>
+<button data-a="delete" class="bad">Remove from frame</button><button data-a="close">Close</button></div></dialog>
+<dialog id="tagedit"><form method="dialog" class="stack"><h2>Title and artist</h2>
+<label>Title<input id="ttitle" maxlength="200"></label><label>Artist<input id="tartist" maxlength="200"></label>
+<label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="tshow" style="width:24px;height:24px;min-height:0;accent-color:var(--key)">Show the tag for this piece</label>
+<button class="key" type="button" id="tsave">Save</button><button>Cancel</button></form></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+// Slideshow rules shared by both previews. Mirrors Library.java and the player's timer.
+function slideshows(st,saved={}){st.shows=saved.shows||[];st.active=saved.active||'';let n=st.shows.reduce((m,s)=>Math.max(m,+s.id.slice(1)),0),last='',since=Date.now();
+  const X={now:()=>st.shows.find(s=>s.id==st.active),
+    pool(){const s=X.now(),v=s?s.ids.map(i=>st.items.find(x=>x.id==i)).filter(Boolean):[];return v.length?v:st.items.filter(i=>!i.hidden)},
+    move(k){const v=X.pool(),s=X.now()||st.settings,at=v.findIndex(i=>i.id==st.player.showing);if(!v.length)return st.player.showing='';
+      if(s.shuffle&&k>0&&v.length>2){const o=v.filter((_,i)=>i!=at);st.player.showing=o[Math.random()*o.length|0].id}else st.player.showing=v[((at<0&&k<0?0:at)+k+v.length)%v.length].id;since=Date.now()},
+    add(show,nft){const s=st.shows.find(s=>s.id==show),i=st.items.find(i=>i.nft==nft);if(s&&i&&!s.ids.includes(i.id))s.ids.push(i.id)},
+    forget(id){st.shows.forEach(s=>s.ids=s.ids.filter(i=>i!=id))},
+    api(b){if(b.save){let s=st.shows.find(s=>s.id==b.save.id);if(!s)st.shows.push(s={id:'s'+ ++n});Object.assign(s,b.save,{id:s.id});if(b.play)X.play(s.id)}
+      else if(b.delete){st.shows=st.shows.filter(s=>s.id!=b.delete);if(st.active==b.delete)st.active=''}else X.play(b.play)},
+    play(id){st.active=id;st.player.held=false;const v=X.pool();if(v.length)st.player.showing=v[0].id;since=Date.now()}};
+  setInterval(()=>{if(st.player.showing!=last){last=st.player.showing;since=Date.now()}if(!st.player.held&&X.pool().length>1&&Date.now()-since>=(X.now()||st.settings).seconds*1000)X.move(1)},500);
+  return X}
+const ARTIST=(()=>{const person=v=>Array.isArray(v)?v.slice(0,3).map(person).filter(Boolean).join(', '):v&&typeof v=='object'?person(v.name||v.value||v.description):typeof v=='string'&&v.trim().length<=80&&!/^(0x[0-9a-f]{6,}|[a-z]+:\/\/|tz[123][a-z0-9]{20,})/i.test(v.trim())?v.trim():'';
+  return(m,col)=>{for(const o of[m,m.properties||{}])for(const k of['artist','artist_name','artistName','created_by','createdBy','creator','creators','author']){const s=person(o[k]);if(s)return s}
+    for(const t of[].concat(m.attributes||m.traits||[]))if(t&&/^((artist|creator|author)( name)?|created by)$/i.test(t.trait_type||'')){const s=person(t.value);if(s)return s}
+    for(const c of[m.collection_name,col]){const x=/^.+? by (.+)$/.exec(c||'');if(x&&person(x[1]))return person(x[1])}return''}})();
+// Sample data standing in for the frame. Everything below is invented for the preview.
+const D=(()=>{
+  const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const P=[['#0f2a33','#e9c46a','#e76f51','#8ecae6'],['#f3ead8','#b5432e','#1d4e57','#d99a2b'],['#1b1830','#f2a7b5','#7a6ff0','#f6e7cb'],['#233d2c','#dfe8c6','#e58f3c','#7fb28a'],['#e8eef0','#14303b','#c8553d','#588b8b'],['#3a1420','#f0c9a0','#d9485f','#f7f1e8']];
+  const svg=(b,w=300,h=400)=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}">${b}</svg>`);
+  const make={
+    tide(r,c){let o=`<rect width="300" height="400" fill="${c[0]}"/>`;const a=8+r()*16,f=.012+r()*.02,p=r()*6;
+      for(let k=0;k<34;k++){const y=20+k*11.2;let d='';for(let x=-5;x<=305;x+=8)d+=(d?'L':'M')+x+' '+(y+Math.sin(x*f+p+k*.23)*a*Math.sin(k/34*3.1)).toFixed(1);
+        o+=`<path d="${d}" fill="none" stroke="${c[1+(k*7%11<3?1:k%9==0?2:0)]}" stroke-width="${(1+3.4*Math.abs(Math.sin(k*.4+p))).toFixed(1)}"/>`}return svg(o)},
+    sun(r,c){let o=`<rect width="300" height="300" fill="${c[0]}"/>`;const x=90+r()*120,y=110+r()*50,n=5+r()*4|0;
+      for(let k=n;k>0;k--)o+=`<circle cx="${x}" cy="${y}" r="${k*17}" fill="${c[1+k%3]}"/>`;
+      for(let k=0;k<6;k++)o+=`<rect x="0" y="${190+k*20}" width="300" height="${4+k*3}" fill="${k%2?c[2]:c[3]}"/>`;return svg(o,300,300)},
+    weave(r,c){let o=`<rect width="300" height="400" fill="${c[0]}"/>`;const s=50;
+      for(let y=0;y<8;y++)for(let x=0;x<6;x++){const X=x*s,Y=y*s,k=c[1+(r()*3|0)],h=s/2;
+        const d=r()<.5?`M${X+h} ${Y}A${h} ${h} 0 0 1 ${X} ${Y+h}M${X+s} ${Y+h}A${h} ${h} 0 0 0 ${X+h} ${Y+s}`:`M${X+h} ${Y}A${h} ${h} 0 0 0 ${X+s} ${Y+h}M${X} ${Y+h}A${h} ${h} 0 0 1 ${X+h} ${Y+s}`;
+        o+=`<path d="${d}" fill="none" stroke="${k}" stroke-width="13"/>`}return svg(o)},
+    tree(r,c){let o=`<rect width="300" height="400" fill="${c[0]}"/><circle cx="${70+r()*160}" cy="${70+r()*60}" r="${24+r()*26}" fill="${c[3]}"/>`;
+      const go=(x,y,a,l,w)=>{if(l<9){o+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(3+r()*5).toFixed(1)}" fill="${r()<.7?c[2]:c[1]}"/>`;return}
+        const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${X.toFixed(1)} ${Y.toFixed(1)}" stroke="${c[1]}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
+        go(X,Y,a-.2-r()*.4,l*.76,w*.7);go(X,Y,a+.2+r()*.4,l*.76,w*.7)};go(150,395,-1.57,88,11);return svg(o)},
+    tile(r,c){let o=`<rect width="240" height="240" fill="${c[0]}"/>`;for(let y=1;y<11;y++)for(let x=0;x<5;x++)if(r()<.52){const k=c[1+(r()*3|0)];o+=`<path fill="${k}" d="M${20+x*20} ${y*20}h20v20h-20zM${200-x*20} ${y*20}h20v20h-20z"/>`}return svg(o,240,240)}};
+  const sets=[['Tidal Grids','tide','Ethereum',6,1],['Paper Suns','sun','Base',5],['Loose Threads','weave','Ethereum',6,1],['Night Orchard','tree','Ethereum',5],['Little Mirrors','tile','Base',8]];
+  const all=[];sets.forEach(([n,f,net,k,live],a)=>{for(let i=0;i<k;i++){const r=rng(a*97+i*13+5);all.push({key:n+':'+i,name:`${n} #${[12,47,108,233,310,561,702,890][i]}`,collection:n,artist:['Mara Ellison','Teo Lindqvist','Ines Okafor','Jun Haworth','Petra Voss'][a],thumb:make[f](r,P[(i*5+a)%P.length]),spam:false,net,live:!!live})}});
+  for(let i=0;i<3;i++)all.push({key:'spam'+i,name:'Claim your reward',collection:'Free-drop voucher',thumb:'',spam:true,net:'Base'});
+  const art={};let n=0;
+  const item=x=>{const id='d'+n++;art[id]=x.thumb;return{id,type:x.live?'web':'image',name:x.name,nft:x.key,collection:x.collection,artist:x.artist,tag:true,still:x.live?'s':'',live:true,fit:'',hidden:false,file:'f'}};
+  const st={items:[all[0],all[13],all[18]].map(item),settings:{seconds:60,shuffle:false,fill:false,rotation:0,background:'#000000',tag:'always',sound:false,sleep:false,sleepFrom:'23:00',sleepTo:'07:00'},
+    player:{showing:'d0',held:false,asleep:false,trouble:'',w:1080,h:1920},jobs:[],wallets:[{address:'0x'+'0'.repeat(40),name:'yourwallet.eth'}],hasKey:true,nets:[{id:'Ethereum',name:'Ethereum'},{id:'Base',name:'Base'}],free:11.4e9,clock:'7:42'};
+  const work=()=>{const j=st.jobs.shift();if(j){st.items.push(item(all.find(x=>x.key==j.key)));X.add(j.show,j.key)}if(st.jobs.length)setTimeout(work,900)};
+  const X=slideshows(st),move=X.move;
+  function reply(path,b){
+    if(path.startsWith('/api/nfts')){const net=new URL(path,'http://x').searchParams.get('net');return{items:all.filter(i=>i.net==net).map(i=>({...i})),next:''}}
+    if(path=='/api/hang'){const idle=!st.jobs.length;b.keys.forEach(k=>st.items.some(i=>i.nft==k)?X.add(b.show,k):st.jobs.push({key:k,name:'',why:'',show:b.show}));if(idle)setTimeout(work,1300)}
+    if(path=='/api/control'){const a=b.action;if(a=='next')move(1);if(a=='previous')move(-1);if(a=='show')st.player.showing=b.id;if(a=='hold')st.player.held=true;if(a=='play')st.player.held=false}
+    if(path=='/api/show')X.api(b);
+    if(path=='/api/settings')Object.assign(st.settings,b);
+    if(path=='/api/item'){const at=st.items.findIndex(i=>i.id==b.id),i=st.items[at],a=b.action;
+      if(a=='delete'){if(st.player.showing==i.id)move(1);st.items.splice(at,1);X.forget(i.id)}if(a=='hide')i.hidden=true;if(a=='unhide')i.hidden=false;if(a=='live')i.live=true;if(a=='still')i.live=false;if(a=='fit')i.fit=b.value;if(a=='tag'){const v=JSON.parse(b.value);i.name=v.name.trim()||i.name;i.artist=v.artist.trim();i.tag=v.tag}
+      const to=a=='earlier'?at-1:a=='later'?at+1:-1;if(to>=0&&to<st.items.length)st.items.splice(to,0,st.items.splice(at,1)[0])}
+    if(path=='/api/setup'||path=='/api/link'||path=='/api/wallet'||path=='/api/key')return{error:'This works on the real frame, not in the preview'};
+    return JSON.parse(JSON.stringify(st))}
+  return{art,fetch:(path,o)=>new Promise(ok=>setTimeout(()=>{const j=reply(path,o&&o.body?JSON.parse(o.body):null);ok({ok:!j.error,status:j.error?400:200,json:async()=>j})},path.startsWith('/api/nfts')?450:60))}})();
+const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+let view='main',S=null,open=null,sure=false,timer;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t.t);t.t=setTimeout(()=>t.hidden=true,4500)}
+async function api(path,body){
+  let r;try{r=await D.fetch(path,body===undefined?{}:{method:'POST',headers:{'X-Art-Frame':'1','Content-Type':'application/json'},body:JSON.stringify(body)})}
+  catch(e){throw Error("Can't reach the frame. Check that it's on and that you're on the same Wi-Fi")}
+  const j=await r.json().catch(()=>({}));
+  if(r.status==401&&path!='/api/login')login();
+  if(!r.ok)throw Error(j.error||'Something went wrong');
+  return j}
+async function act(path,body){try{draw(await api(path,body));return true}catch(e){toast(e.message);return false}}
+function login(){S=null;for(const q of['main','#picker','#editor'])$(q).hidden=true;view='main';$('#login').hidden=false}
+$('#login form').onsubmit=async e=>{e.preventDefault();$('#pinbad').textContent='';
+  try{await api('/api/login',{pin:$('#pin').value});$('#pin').value='';poll()}catch(x){$('#pinbad').textContent=x.message}};
+async function poll(){clearTimeout(timer);
+  if(!document.hidden)try{draw(await api('/api/state'))}catch(e){if(S)$('#state').textContent='Frame not reachable'}
+  timer=setTimeout(()=>{if(S)poll()},S&&S.jobs.some(j=>!j.why)?1500:4000)}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)poll()});
+const label={web:'Web page',video:'Video',anim:'Animation',image:'Picture'};
+function pic(box,i){const key=i?i.id:'';if(box.dataset.key===key)return;box.dataset.key=key;box.textContent=i?label[i.type]:'';
+  if(i&&(i.type!='web'||i.still)){const m=new Image;m.alt='';m.onload=()=>{if(box.dataset.key===key)box.replaceChildren(m)};m.src=D.art[i.id]}}
+function draw(s){S=s;$('#login').hidden=true;$('main').hidden=view!='main';$('#picker').hidden=view!='picker';$('#editor').hidden=view!='editor';jobs();showList();if(view=='picker')walletUi();if(view=='editor')editorUi();
+  const p=s.player,cur=s.items.find(i=>i.id==p.showing);
+  $('#state').textContent=p.asleep?'Dark for the night':p.held?'Holding this piece':'';
+  if(p.w&&p.h)$('#nowpic').style.setProperty('--shape',p.w/p.h);pic($('#nowart'),cur);tagUi(cur);$('#nowname').textContent=cur?cur.name:p.asleep?'Dark until '+s.settings.sleepTo:s.items.length?'Opening…':'No art yet';
+  $('#hold').textContent=p.held?'Play':'Hold';
+  $('#count').textContent=s.items.length?`On the frame (${s.items.length})`:'On the frame';$('#empty').hidden=!!s.items.length;
+  const g=$('#grid'),have=new Map([...g.children].map(l=>[l.dataset.id,l]));
+  s.items.forEach((i,n)=>{let l=have.get(i.id);have.delete(i.id);
+    if(!l){l=document.createElement('li');l.dataset.id=i.id;l.innerHTML='<button><span class="pic"></span><span class="name"></span></button>';
+      l.firstChild.onclick=()=>sheet(i.id);pic(l.querySelector('.pic'),i)}
+    l.className=(cur&&cur.id==i.id?'on ':'')+(i.hidden?'off':'');l.querySelector('.name').textContent=(i.hidden?'Hidden: ':'')+i.name;
+    if(g.children[n]!==l)g.insertBefore(l,g.children[n]||null)});
+  have.forEach(l=>l.remove());
+  all('[data-k]').forEach(e=>{if(e===document.activeElement)return;const v=s.settings[e.dataset.k];
+    if(e.type=='checkbox')e.checked=v;else{if(e.dataset.k=='seconds'&&![...e.options].some(o=>o.value==v))e.add(new Option(v+' seconds',v));e.value=String(v)}});
+  $('#times').hidden=!s.settings.sleep;
+  const gb=s.free/1e9;
+  $('#ver').textContent=p.version?`Art Frame ${p.version} is installed.`:'';
+  $('#info').textContent=`${gb>=1?gb.toFixed(1)+' GB':Math.round(s.free/1e6)+' MB'} free on the frame. Its clock says ${s.clock}.`+(p.trouble?` Last problem: ${p.trouble}`:'')}
+const byline=i=>i.artist||(i.collection&&!i.name.toLowerCase().includes(i.collection.toLowerCase())?i.collection:'');
+let tagKey='',tagTimer;function tagUi(i){const t=$('#nowtag'),m=S.settings.tag,bg=S.settings.background,n=$('#nowpic');
+  n.style.background=bg;n.style.setProperty('--fit',i&&(i.fit?i.fit=='fill':S.settings.fill)?'cover':'contain');
+  const c=[1,3,5].map(k=>parseInt(bg.slice(k,k+2),16)),light=c[0]*.299+c[1]*.587+c[2]*.114>140;t.style.color=light?'#1b1a18':'#f2efe8';
+  $('#nowby').textContent=i?byline(i):'';t.hidden=m=='off'||(m=='change'&&!(i&&i.tag));t.className=m=='change'?'over':'';
+  t.children[0].textContent=i&&i.tag?i.name:'';t.children[1].textContent=i&&i.tag?byline(i):'';
+  const k=m+(i?i.id:'');if(k!=tagKey){tagKey=k;clearTimeout(tagTimer);t.dataset.old='';if(m=='change')tagTimer=setTimeout(()=>{t.dataset.old=1;t.classList.add('gone')},12000)}else if(m=='change'&&t.dataset.old)t.classList.add('gone')}
+all('[data-do]').forEach(b=>b.onclick=()=>act('/api/control',{action:b.dataset.do}).then(()=>setTimeout(poll,1400)));
+$('#hold').onclick=()=>act('/api/control',{action:S.player.held?'play':'hold'}).then(()=>setTimeout(poll,300));
+all('[data-k]').forEach(e=>e.onchange=()=>{let v=e.type=='checkbox'?e.checked:e.value;const k=e.dataset.k;
+  if(k=='fill')v=v=='true';if(k=='seconds'||k=='rotation')v=+v;if(v==='')return;
+  if(e.tagName=='SELECT'||e.type=='checkbox')e.blur();act('/api/settings',{[k]:v})});
+function sheet(id){open=id;sure=false;const i=S.items.find(x=>x.id==id);$('#sheet h2').textContent=i.name;
+  $('[data-a=hide]').textContent=i.hidden?'Put back in rotation':'Take out of rotation';const live=$('[data-a=live]');live.hidden=!(i.type=='web'&&i.still);live.textContent=i.live?'Show a still picture instead':'Run it live';
+  const fills=i.fit?i.fit=='fill':S.settings.fill;$('[data-a=fit]').textContent=fills?'Show all of this piece':'Fill the screen with this piece';$('[data-a=fit]').hidden=i.type=='web'&&(i.live||!i.still);
+  $('[data-a=delete]').textContent='Remove from frame';$('#sheet').showModal()}
+all('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a,i=S.items.find(x=>x.id==open),d=$('#sheet');
+  if(a=='close'||!i)return d.close();
+  if(a=='show'){d.close();await act('/api/control',{action:'show',id:open});setTimeout(poll,1800);return}
+  if(a=='delete'&&!sure){sure=true;b.textContent='Tap again to remove it for good';return}
+  let v='';if(a=='fit')v=(i.fit?i.fit=='fill':S.settings.fill)?'whole':'fill';if(a=='tag'){d.close();$('#ttitle').value=i.name;$('#tartist').value=i.artist||'';$('#tshow').checked=i.tag;return $('#tagedit').showModal()}
+  if(a!='earlier'&&a!='later')d.close();
+  await act('/api/item',{id:open,action:a=='hide'&&i.hidden?'unhide':a=='live'&&i.live?'still':a,value:v})});
+$('#tsave').onclick=async()=>{$('#tagedit').close();await act('/api/item',{id:open,action:'tag',value:JSON.stringify({name:$('#ttitle').value,artist:$('#tartist').value,tag:$('#tshow').checked})})};
+$('#sheet').onclick=e=>{if(e.target===$('#sheet'))$('#sheet').close()};
+$('#link').onsubmit=async e=>{e.preventDefault();const u=$('#url'),b=$('#link button');if(!u.value.trim())return;
+  b.disabled=true;b.textContent='Adding…';if(await act('/api/link',{url:u.value})){u.value='';toast('Added')}b.disabled=false;b.textContent='Add'};
+$('#choose').onclick=()=>$('#files').click();
+$('#files').onchange=e=>{send([...e.target.files]);e.target.value=''};
+const drop=$('#drop');
+addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)drop.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');if(S)send([...e.dataTransfer.files])});
+const queue=[];let busy=false;
+function send(fs){return toast('Uploading works on the real frame, not in the preview');for(const f of fs){const d=document.createElement('div');d.innerHTML='<span></span><span>Waiting</span><progress max="1" value="0"></progress>';
+  d.firstChild.textContent=f.name;$('#ups').append(d);queue.push([f,d])}if(!busy)pump()}
+async function pump(){busy=true;while(queue.length){const[f,d]=queue.shift(),t=d.children[1];
+  await new Promise(done=>{const x=new XMLHttpRequest;x.open('PUT','/api/upload?name='+encodeURIComponent(f.name));x.setRequestHeader('X-Art-Frame','1');
+    x.upload.onprogress=e=>{d.lastChild.value=e.loaded/e.total;t.textContent=Math.round(100*e.loaded/e.total)+'%'};
+    const bad=m=>{t.textContent=m;t.className='bad';t.style.gridColumn='1/-1';d.lastChild.remove();done()};
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
+      if(x.status==200){d.remove();draw(j);done()}else{if(x.status==401)login();bad(j.error||'Upload failed')}};
+    x.onerror=()=>bad('The connection to the frame dropped. Try again');x.send(f)})}
+  busy=false}
+// ---- App update ----
+$('#upd').onclick=()=>$('#apk').click();
+$('#apk').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)upd(f)};
+async function upd(f){return toast('Updating works on the real frame, not in the preview');const b=$('#upd');b.disabled=true;b.textContent='Sending…';
+  try{let r;try{r=await fetch('/api/update',{method:'PUT',headers:{'X-Art-Frame':'1'},body:f})}catch(x){throw Error("Can't reach the frame. Check that it's on and on the same Wi-Fi")}
+    const j=await r.json().catch(()=>({}));if(r.status==401)login();if(!r.ok)throw Error(j.error||'The update failed');
+    toast("Sent. Click Install on the frame's screen to finish")}
+  catch(x){toast(x.message)}b.disabled=false;b.textContent='Update the app'}
+
+// ---- Backup ----
+$('#savesetup').onclick=()=>{const nft=id=>(S.items.find(i=>i.id==id)||{}).nft,
+    o={artframe:1,saved:new Date().toISOString(),wallets:S.wallets,settings:S.settings,
+      items:S.items.filter(i=>i.nft).map(({nft,name,artist,tag,fit,live,hidden})=>({nft,name,artist,tag,fit,live,hidden})),
+      shows:S.shows.map(s=>({name:s.name,seconds:s.seconds,shuffle:s.shuffle,playing:s.id==S.active,nfts:s.ids.map(nft).filter(Boolean)}))},
+    a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='Art Frame setup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Saved to your downloads')};
+$('#loadsetup').onclick=()=>{if(!S.hasKey){toast('Add your Alchemy key first, then load the setup');go('picker');return}$('#setupfile').click()};
+$('#setupfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){toast("That isn't an Art Frame setup file");return}
+  if(await act('/api/setup',o)){scrollTo(0,0);toast(S.jobs.length?`Setup loaded. Bringing ${S.jobs.length} pieces to the frame`:'Setup loaded')}};
+
+// ---- Slideshows ----
+const every=n=>{const o=[...$('#esec').options].find(o=>o.value==n);return o?o.text:n+' seconds'};
+function showList(){$('#showbox').hidden=!S.items.length;$('#own2').hidden=!S.active;
+  const rows=[{id:'',name:'Everything on the frame',seconds:S.settings.seconds,ids:S.items.filter(i=>!i.hidden)},...S.shows.map(s=>({...s,ids:s.ids.filter(x=>S.items.some(i=>i.id==x))}))];
+  const sig=JSON.stringify([S.active,rows.map(r=>[r.id,r.name,r.seconds,r.ids.length])]),u=$('#shows');if(u.dataset.sig===sig)return;u.dataset.sig=sig;
+  u.replaceChildren(...rows.map(r=>{const l=document.createElement('li');l.className=r.id===S.active?'on':'';l.innerHTML='<div class="t"><b></b><span class="soft"></span></div>';
+    l.querySelector('b').textContent=r.name;l.querySelector('span').textContent=`${r.ids.length} ${r.ids.length==1?'piece':'pieces'}, every ${every(r.seconds).replace(/^1 /,'')}`;
+    if(r.id){const e=document.createElement('button');e.textContent='Edit';e.setAttribute('aria-label','Edit '+r.name);e.onclick=()=>edit(r);l.append(e)}
+    if(r.id!==S.active){const p=document.createElement('button');p.textContent='Play';p.className='key';p.setAttribute('aria-label','Play '+r.name);p.disabled=!r.ids.length;
+      p.onclick=()=>act('/api/show',{play:r.id}).then(()=>setTimeout(poll,1500));l.append(p)}return l}))}
+let E=null;
+function edit(r){E=r?{id:r.id,ids:[...r.ids],known:[...r.ids]}:{id:'',ids:[],known:[]};
+  $('#etitle').textContent=r?'Edit slideshow':'New slideshow';$('#ename').value=r?r.name:'';$('#eshuf').checked=!!(r&&r.shuffle);
+  const c=$('#esec'),v=String(r?r.seconds:300);if(![...c.options].some(o=>o.value==v))c.add(new Option(v+' seconds',v));c.value=v;
+  $('#edel').hidden=!r;delete $('#edel').dataset.sure;$('#edel').textContent='Delete slideshow';$('#epicks').replaceChildren();go('editor')}
+$('#newshow').onclick=()=>edit(null);$('#ecancel').onclick=()=>{E=null;go('main')};
+function editorUi(){const s=S.shows.find(x=>x.id==E.id);
+  if(s){for(const i of s.ids)if(!E.known.includes(i)){E.known.push(i);if(!E.ids.includes(i))E.ids.push(i)}}
+  E.ids=E.ids.filter(i=>S.items.some(x=>x.id==i));
+  const g=$('#epicks'),have=new Map([...g.children].map(b=>[b.dataset.id,b]));
+  S.items.forEach((i,n)=>{let b=have.get(i.id);have.delete(i.id);
+    if(!b){b=document.createElement('button');b.dataset.id=i.id;b.innerHTML='<span class="pic"></span><span class="name"></span>';b.onclick=()=>{const at=E.ids.indexOf(i.id);at<0?E.ids.push(i.id):E.ids.splice(at,1);editorUi()};pic(b.firstChild,i)}
+    b.children[1].textContent=i.name;const at=E.ids.indexOf(i.id);b.setAttribute('aria-pressed',at>=0);let t=b.querySelector('.num');
+    if(at>=0){if(!t){t=document.createElement('span');t.className='num';b.append(t)}t.textContent=at+1}else if(t)t.remove();
+    if(g.children[n]!==b)g.insertBefore(b,g.children[n]||null)});
+  have.forEach(b=>b.remove());$('#esave').disabled=$('#eplay').disabled=!E.ids.length}
+async function keepShow(play){const names=S.shows.map(s=>s.name);let n=$('#ename').value.trim();if(!n)for(let k=S.shows.length+1;!n||names.includes(n);k++)n='Slideshow '+k;
+  const was=new Set(S.shows.map(s=>s.id));
+  if(!await act('/api/show',{save:{id:E.id,name:n,seconds:+$('#esec').value,shuffle:$('#eshuf').checked,ids:E.ids},play}))return false;
+  if(!E.id){const s=S.shows.find(s=>!was.has(s.id));E.id=s.id;$('#ename').value=n}E.known=[...E.ids];return true}
+$('#esave').onclick=async()=>{if(await keepShow(false)){E=null;go('main');toast('Saved')}};
+$('#eplay').onclick=async()=>{if(await keepShow(true)){E=null;go('main');toast('Playing on the frame');setTimeout(poll,1500)}};
+$('#ewallet').onclick=async()=>{if(!await keepShow(false))return;target=E.id;$('#etitle').textContent='Edit slideshow';$('#edel').hidden=false;picked.clear();go('picker')};
+$('#edel').onclick=async()=>{const b=$('#edel');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete it. The art stays on the frame';return}
+  delete b.dataset.sure;if(await act('/api/show',{delete:E.id})){E=null;go('main')}};
+
+// ---- Wallet ----
+function jobs(){const w=S.jobs.filter(j=>!j.why),f=S.jobs.filter(j=>j.why),b=$('#jobs');b.replaceChildren();
+  if(w.length){const p=document.createElement('p');p.textContent=`Bringing ${w.length} ${w.length==1?'piece':'pieces'} to the frame. You can close this page.`;b.append(p)}
+  if(f.length){for(const j of f){const p=document.createElement('p');p.className='bad';p.textContent=`${j.name||'A piece'} wasn't added: ${j.why}`;b.append(p)}
+    const c=document.createElement('button');c.textContent='OK';c.onclick=()=>act('/api/clear',{});b.append(c)}}
+const N=new Map,picked=new Set;let target='',run=0,limit=120,shownWallets=null,rekey=false;
+function go(v){view=v;draw(S);scrollTo(0,0)}
+$('#wallet').onclick=()=>{target='';picked.clear();go('picker')};
+$('#back').onclick=()=>{rekey=false;go(target?'editor':'main')};
+$('#rekey').onclick=()=>{rekey=true;walletUi();scrollTo(0,0)};
+function walletUi(){$('#keyform').hidden=S.hasKey&&!rekey;$('#own').hidden=!S.hasKey||rekey;if(!S.hasKey||rekey)return;
+  const id=S.wallets.map(w=>w.address).join();
+  if(id!==shownWallets){shownWallets=id;$('#chips').replaceChildren(...S.wallets.map(w=>{const l=document.createElement('li'),b=document.createElement('button');
+      l.textContent=w.name||w.address.slice(0,6)+'…'+w.address.slice(-4);b.textContent='Remove';b.setAttribute('aria-label','Remove '+l.textContent);
+      b.onclick=()=>act('/api/wallet',{remove:w.address});l.append(b);return l}));scan()}
+  ['#filter','#progress','#bar'].forEach(q=>$(q).hidden=!S.wallets.length);marks()}
+$('#keyform').onsubmit=async e=>{e.preventDefault();const b=$('#keyform button');b.disabled=true;b.textContent='Checking…';
+  if(await act('/api/key',{key:$('#key').value})){$('#key').value='';rekey=false;shownWallets=null;walletUi()}b.disabled=false;b.textContent='Save key'};
+$('#addwallet').onsubmit=async e=>{e.preventDefault();const b=$('#addwallet button');if(!$('#addr').value.trim())return;b.disabled=true;b.textContent='Adding…';
+  if(await act('/api/wallet',{add:$('#addr').value}))$('#addr').value='';b.disabled=false;b.textContent='Add wallet'};
+async function scan(){const mine=++run,ws=S.wallets,nets=S.nets,bad=new Map;N.clear();limit=120;list();
+  const todo=[];for(const n of nets)for(const w of ws)todo.push([w,n]);const all=todo.length;let done=0;
+  const say=()=>{if(mine!==run)return;const real=[...N.values()].filter(x=>!x.spam).length;
+    $('#progress').textContent=(done<all?`Looking… ${real} found so far.`:`${real} NFTs found.`)+[...bad].map(([n,m])=>` ${n} couldn't be checked (${m}).`).join('')};say();
+  const worker=async()=>{while(todo.length&&mine===run){const[w,n]=todo.shift();let next='';
+    if(!bad.has(n.name))do{try{const r=await api(`/api/nfts?wallet=${w.address}&net=${n.id}&next=${encodeURIComponent(next)}`);if(mine!==run)return;
+        for(const i of r.items)N.set(i.key,{...i,net:n.name});next=r.next;say();list()}
+      catch(e){bad.set(n.name,e.message.replace(/\.$/,''));next=''}}while(next&&mine===run);
+    done++;say()}};
+  if(ws.length)await Promise.all([worker(),worker()])}
+let lt;function list(){clearTimeout(lt);lt=setTimeout(list2,60)}
+function list2(){const sp=$('#spam').checked,c=$('#col'),was=c.value,q=$('#find').value.trim().toLowerCase(),cols=new Map;let hid=0;
+  for(const i of N.values()){if(i.spam){hid++;if(!sp)continue}cols.set(i.collection,(cols.get(i.collection)||0)+1)}
+  $('#spamrow').hidden=!hid;$('#spamrow span').textContent=`Also show ${hid} that look like spam`;
+  c.replaceChildren(new Option('All collections',''),...[...cols].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,k])=>new Option(`${n} (${k})`,n)));c.value=cols.has(was)?was:'';
+  const v=[...N.values()].filter(i=>(sp||!i.spam)&&(!c.value||i.collection===c.value)&&(!q||(i.name+' '+i.collection).toLowerCase().includes(q)))
+    .sort((a,b)=>a.collection.localeCompare(b.collection)||a.name.localeCompare(b.name,undefined,{numeric:true}));
+  const g=$('#nfts'),have=new Map([...g.children].map(b=>[b.dataset.k,b]));
+  g.replaceChildren(...v.slice(0,limit).map(i=>have.get(i.key)||tile(i)));
+  $('#more').hidden=v.length<=limit;marks()}
+function tile(i){const b=document.createElement('button');b.dataset.k=i.key;b.innerHTML='<span class="pic">No preview</span><span class="name"></span><span class="name"></span>';
+  b.title=i.name;b.children[1].textContent=i.name;b.children[2].textContent=i.collection+(i.net=='Ethereum'?'':', '+i.net);
+  if(i.thumb){const m=new Image,p=b.firstChild;m.alt='';m.loading='lazy';m.referrerPolicy='no-referrer';p.textContent='';m.onerror=()=>m.replaceWith('No preview');m.src=i.thumb;p.append(m)}
+  b.onclick=()=>{picked.has(i.key)?picked.delete(i.key):picked.add(i.key);marks()};return b}
+function marks(){const into=target&&S.shows.find(s=>s.id==target),on=new Set(S.items.filter(i=>!into||into.ids.includes(i.id)).map(i=>i.nft)),coming=new Set(S.jobs.filter(j=>!j.why).map(j=>j.key));
+  for(const b of $('#nfts').children){const k=b.dataset.k,t=on.has(k)?into?'In this slideshow':'On the frame':coming.has(k)?'On its way':'';if(t)picked.delete(k);
+    b.disabled=!!t;b.setAttribute('aria-pressed',picked.has(k));let g=b.querySelector('.tag');
+    if(t){if(!g){g=document.createElement('span');g.className='tag';b.firstChild.append(g)}g.textContent=t}else if(g)g.remove()}
+  $('#hang').disabled=!picked.size;$('#hang').textContent=picked.size?into?`Add ${picked.size} to ${into.name}`:`Hang ${picked.size} on the frame`:into?'Tap the pieces you want to add':'Tap the pieces you want to hang'}
+$('#find').oninput=()=>{limit=120;list()};$('#col').onchange=$('#spam').onchange=()=>{limit=120;list()};$('#more').onclick=()=>{limit+=240;list()};
+$('#hang').onclick=async()=>{if(await act('/api/hang',{keys:[...picked],show:target})){picked.clear();marks();toast('On the way to the frame');poll()}};
+poll().then(()=>$('#wallet').click());
+</script></body></html>

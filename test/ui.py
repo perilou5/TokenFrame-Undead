@@ -1,0 +1,21 @@
+import re
+from playwright.sync_api import sync_playwright
+PIN=re.search(r'pin (\d+)',open('/tmp/dev.log').read()).group(1)
+with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2); g=c.new_page()
+    errs=[]; g.on('pageerror',lambda e:errs.append(str(e)))
+    g.goto('http://127.0.0.1:8080/'); g.wait_for_selector('#login:visible'); g.screenshot(path='/tmp/1.png')
+    g.fill('#pin','999999'); g.click('#login button'); g.wait_for_function("document.querySelector('#pinbad').textContent"); print(g.inner_text('#pinbad'))
+    g.fill('#pin',PIN); g.click('#login button'); g.wait_for_selector('main:visible')
+    n=g.locator('#grid li').count(); print('recovered after damaged list:',n)
+    g.set_input_files('#files',['/tmp/art/Study 4.png','/tmp/art/loop.gif']); g.wait_for_function(f"document.querySelectorAll('#grid li').length=={n+2}")
+    g.fill('#url','https://'); g.fill('#url','http://127.0.0.1:9191/Study%203.png'); g.click('#link button'); g.wait_for_function(f"document.querySelectorAll('#grid li').length=={n+3}")
+    print(g.locator('#grid li .name').all_inner_texts())
+    g.check('[data-k=sleep]'); g.select_option('[data-k=rotation]','90'); g.wait_for_timeout(5500)
+    g.screenshot(path='/tmp/2.png',full_page=True)
+    g.locator('#grid li button').nth(1).click(); g.wait_for_timeout(300); g.screenshot(path='/tmp/3.png')
+    g.click('[data-a=show]'); g.wait_for_timeout(2300); print('now:',g.inner_text('#nowname'))
+    g.locator('#grid li button').nth(0).click(); g.click('[data-a=delete]'); g.click('[data-a=delete]'); g.wait_for_function(f"document.querySelectorAll('#grid li').length=={n+2}")
+    print('overflow',g.evaluate("document.documentElement.scrollWidth>innerWidth"),'errors',errs)
+    g.reload(); g.wait_for_selector('main:visible'); print('stays signed in')
+    c2=b.new_context(viewport={'width':1100,'height':900},color_scheme='dark',storage_state=c.storage_state()); h=c2.new_page(); h.goto('http://127.0.0.1:8080/'); h.wait_for_timeout(900); h.screenshot(path='/tmp/4.png')
