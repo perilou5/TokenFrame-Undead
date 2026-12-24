@@ -72,6 +72,12 @@ dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:
 #eset label{display:grid;gap:5px;margin-bottom:14px}#eset .two{display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end}#eset input[type=checkbox]{width:24px;height:24px;min-height:0;margin:11px auto;accent-color:var(--key)}
 .tag{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;padding:2px 7px;border-radius:5px}
 #bar,#ebar{position:sticky;bottom:0;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:var(--wall);margin-top:18px}#bar button{width:100%}#ebar{display:flex;gap:10px}#ebar button{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chips button{min-height:38px;padding:6px 13px;font-size:14px;border-radius:19px}
+.chips [aria-pressed=true]{background:var(--key);border-color:var(--key);color:var(--onkey)}
+.chips i{flex-basis:100%;height:0;margin-top:-8px}
+#fact{margin:-8px 0 14px}#screen{padding:12px 0;border-top:1px solid var(--line);display:grid;gap:10px}
+.stack>label{display:grid;gap:5px}
 #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top));background:var(--ink);color:var(--wall);padding:11px 16px;border-radius:8px;max-width:90vw;width:max-content;z-index:9}
 #demo{max-width:430px;margin:0 auto;padding:10px 0;font-size:13px;color:var(--soft);text-align:center;border-bottom:1px solid var(--line)}main,#picker{max-width:430px!important}</style></head><body><p id="demo">Preview with made-up art and a pretend wallet</p>
 <section id="login" hidden><h1>Art Frame</h1><p class="soft">Enter the 6-digit code on the frame's screen. If art is playing, click or tap the frame and choose “Connect a phone”.</p>
@@ -90,7 +96,7 @@ dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:
 <p class="soft">A link straight to a picture or video is saved on the frame. A web page, such as a live generative piece, opens on the frame each time.</p>
 <div id="ups"></div><div id="jobs"></div></section>
 
-<h2 id="count">On the frame</h2><ul id="grid"></ul><p class="soft" id="empty">Nothing here yet. Choose your first piece above.</p>
+<h2 id="count">On the frame</h2><div id="fgrid" class="chips" role="group" aria-label="Filter"></div><ul id="grid"></ul><p class="soft" id="none" hidden>Nothing matches those filters.</p><p class="soft" id="empty">Nothing here yet. Choose your first piece above.</p>
 
 <div id="showbox"><h2>Slideshows</h2><ul id="shows"></ul><button id="newshow" style="width:100%">New slideshow</button></div>
 
@@ -107,6 +113,7 @@ dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:
 <label>Dark at night<input type="checkbox" data-k="sleep"></label>
 <div id="times"><input type="time" data-k="sleepFrom" aria-label="Dark from"><span>to</span><input type="time" data-k="sleepTo" aria-label="Dark until"></div>
 <label>Ask for a code to connect<input type="checkbox" data-k="askCode"></label>
+<div id="screen" hidden><p class="soft"></p><button></button></div>
 <p class="soft" id="info"></p></section>
 
 <h2>Backup</h2>
@@ -129,7 +136,8 @@ dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:
 <form class="inline" id="addwallet"><input id="addr" aria-label="Wallet address or ENS name" placeholder="0x address or name.eth" autocapitalize="off" autocomplete="off" spellcheck="false"><button>Add wallet</button></form>
 <p class="soft" id="watch" style="margin-top:8px">Public address only. You never connect or sign anything, and the frame never needs a recovery phrase.</p>
 <div id="filter"><input id="find" type="search" placeholder="Search" aria-label="Search NFTs"><select id="col" aria-label="Collection"></select></div>
-<p class="soft" id="progress" aria-live="polite"></p>
+<div id="fnft" class="chips" role="group" aria-label="Filter"></div>
+<p class="soft" id="progress" aria-live="polite"></p><p class="soft" id="sizing" aria-live="polite"></p>
 <label id="spamrow"><input type="checkbox" id="spam"><span></span></label>
 <div id="nfts" class="picks"></div><button id="more" style="width:100%;margin-top:16px">Show more</button>
 <p style="margin-top:26px"><button id="rekey">Change Alchemy key</button></p>
@@ -140,19 +148,23 @@ dialog h2{margin:0 0 14px;overflow-wrap:anywhere}dialog .stack{display:grid;gap:
 <div id="eset"><label>Name<input id="ename" maxlength="60" placeholder="Living room evenings"></label>
 <div class="two"><label>Change every<select id="esec"><option value="10">10 seconds</option><option value="30">30 seconds</option><option value="60">1 minute</option><option value="120">2 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option><option value="900">15 minutes</option><option value="1800">30 minutes</option><option value="3600">1 hour</option><option value="14400">4 hours</option><option value="86400">1 day</option></select></label><label>Shuffle<input type="checkbox" id="eshuf"></label></div></div>
 <p class="soft" style="margin-bottom:14px">Tap pieces in the order you want them to play.</p>
+<div id="fedit" class="chips" role="group" aria-label="Filter"></div>
+<button id="eall" style="width:100%;margin-bottom:16px"></button>
 <div id="epicks" class="picks"></div>
 <button id="ewallet" style="width:100%;margin-top:18px">Add more from my wallet</button>
 <button id="edel" class="bad" style="width:100%;margin-top:10px">Delete slideshow</button>
 <div id="ebar"><button id="esave">Save</button><button class="key" id="eplay">Save and play</button></div></section>
 
-<dialog id="sheet"><h2></h2><div class="stack">
-<button class="key" data-a="show">Show now</button><button data-a="hide"></button><button data-a="live"></button><button data-a="fit"></button><button data-a="tag">Edit title and artist</button>
+<dialog id="sheet"><h2></h2><p class="soft" id="fact"></p><div class="stack">
+<button class="key" data-a="show">Show now</button><button data-a="hide"></button><button data-a="live"></button><button data-a="fit"></button><button data-a="tag">Edit title, artist and shape</button>
 <div class="row"><button data-a="earlier">Move earlier</button><button data-a="later">Move later</button></div>
 <button data-a="delete" class="bad">Remove from frame</button><button data-a="close">Close</button></div></dialog>
-<dialog id="tagedit"><form method="dialog" class="stack"><h2>Title and artist</h2>
-<label>Title<input id="ttitle" maxlength="200"></label><label>Artist<input id="tartist" maxlength="200"></label>
+<dialog id="tagedit"><form method="dialog" class="stack"><h2>Title, artist and shape</h2>
+<label>Title<input id="ttitle" maxlength="200"></label><label>Artist<input id="tartist" maxlength="200"></label><label>Shape, for filtering<select id="tshape"><option value=""></option><option value="portrait">Portrait</option><option value="landscape">Landscape</option><option value="square">Square</option></select></label>
 <label style="display:flex;gap:10px;align-items:center;margin:6px 0"><input type="checkbox" id="tshow" style="width:24px;height:24px;min-height:0;accent-color:var(--key)">Show the tag for this piece</label>
 <button class="key" type="button" id="tsave">Save</button><button>Cancel</button></form></dialog>
+<dialog id="sharp"><h2>Is the picture still on the frame?</h2><div class="stack"><p class="soft" style="margin-bottom:6px">The frame just switched to its sharper setting. If its screen looks right, keep it. Otherwise do nothing, and it goes back by itself in a few seconds.</p>
+<button class="key" id="sharpyes">Yes, keep it</button><button id="sharpno">Go back</button></div></dialog>
 <div id="toast" role="status" hidden></div>
 
 <script>
@@ -193,13 +205,14 @@ const D=(()=>{
       const go=(x,y,a,l,w)=>{if(l<9){o+=`<circle cx="${x.toFixed(0)}" cy="${y.toFixed(0)}" r="${(3+r()*5).toFixed(1)}" fill="${r()<.7?c[2]:c[1]}"/>`;return}
         const X=x+Math.cos(a)*l,Y=y+Math.sin(a)*l;o+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)}L${X.toFixed(1)} ${Y.toFixed(1)}" stroke="${c[1]}" stroke-width="${w.toFixed(1)}" stroke-linecap="round"/>`;
         go(X,Y,a-.2-r()*.4,l*.76,w*.7);go(X,Y,a+.2+r()*.4,l*.76,w*.7)};go(150,395,-1.57,88,11);return svg(o)},
+    shore(r,c){let o=`<rect width="400" height="250" fill="${c[0]}"/><circle cx="${60+r()*280}" cy="${60+r()*40}" r="${18+r()*26}" fill="${c[2]}"/>`;for(let k=0;k<9;k++){const y=120+k*15;let d=`M0 250V${y}`;for(let x=0;x<=400;x+=50)d+=`Q${x+25} ${y-14+r()*24} ${x+50} ${y+r()*6}`;o+=`<path d="${d}V250Z" fill="${c[1+k%3]}" opacity=".55"/>`}return svg(o,400,250)},
     tile(r,c){let o=`<rect width="240" height="240" fill="${c[0]}"/>`;for(let y=1;y<11;y++)for(let x=0;x<5;x++)if(r()<.52){const k=c[1+(r()*3|0)];o+=`<path fill="${k}" d="M${20+x*20} ${y*20}h20v20h-20zM${200-x*20} ${y*20}h20v20h-20z"/>`}return svg(o,240,240)}};
-  const sets=[['Tidal Grids','tide','Ethereum',6,1],['Paper Suns','sun','Base',5],['Loose Threads','weave','Ethereum',6,1],['Night Orchard','tree','Ethereum',5],['Little Mirrors','tile','Base',8]];
-  const all=[];sets.forEach(([n,f,net,k,live],a)=>{for(let i=0;i<k;i++){const r=rng(a*97+i*13+5);all.push({key:n+':'+i,name:`${n} #${[12,47,108,233,310,561,702,890][i]}`,collection:n,artist:['Mara Ellison','Teo Lindqvist','Ines Okafor','Jun Haworth','Petra Voss'][a],thumb:make[f](r,P[(i*5+a)%P.length]),spam:false,net,live:!!live})}});
+  const sets=[['Tidal Grids','tide','Ethereum',6,1],['Paper Suns','sun','Base',5],['Loose Threads','weave','Ethereum',6,1],['Night Orchard','tree','Ethereum',5,0,'video'],['Little Mirrors','tile','Base',8,0,'animated'],['Long Shores','shore','Base',5]];
+  const all=[];sets.forEach(([n,f,net,k,live,kd],a)=>{for(let i=0;i<k;i++){const r=rng(a*97+i*13+5);all.push({key:n+':'+i,name:`${n} #${[12,47,108,233,310,561,702,890][i]}`,collection:n,artist:['Mara Ellison','Teo Lindqvist','Ines Okafor','Jun Haworth','Petra Voss','Omar Reyes'][a],thumb:make[f](r,P[(i*5+a)%P.length]),spam:false,net,live:!!live,kind:live?'live':kd||'still',w:{shore:3840,sun:2400,tile:240}[f]||3000,h:{shore:2400,sun:2400,tile:240}[f]||4000})}});
   for(let i=0;i<3;i++)all.push({key:'spam'+i,name:'Claim your reward',collection:'Free-drop voucher',thumb:'',spam:true,net:'Base'});
   const art={};let n=0;
-  const item=x=>{const id='d'+n++;art[id]=x.thumb;return{id,type:x.live?'web':'image',name:x.name,nft:x.key,collection:x.collection,artist:x.artist,tag:true,still:x.live?'s':'',live:true,fit:'',hidden:false,file:'f'}};
-  const st={items:[all[0],all[13],all[18]].map(item),settings:{seconds:60,shuffle:false,fill:false,rotation:0,background:'#000000',tag:'always',sound:false,sleep:false,sleepFrom:'23:00',sleepTo:'07:00'},
+  const item=x=>{const id='d'+n++;art[id]=x.thumb;return{id,type:x.live?'web':x.kind=='video'?'video':'image',w:x.w,h:x.h,moves:x.kind=='animated',shape:'',name:x.name,nft:x.key,collection:x.collection,artist:x.artist,tag:true,still:x.live?'s':'',live:true,fit:'',hidden:false,file:'f'}};
+  const st={items:[all[0],all[8],all[13],all[18],all[24],all[31]].map(item),settings:{seconds:60,shuffle:false,fill:false,rotation:0,background:'#000000',tag:'always',sound:false,sleep:false,sleepFrom:'23:00',sleepTo:'07:00'},
     player:{showing:'d0',held:false,asleep:false,trouble:'',w:1080,h:1920},jobs:[],wallets:[{address:'0x'+'0'.repeat(40),name:'yourwallet.eth'}],hasKey:true,nets:[{id:'Ethereum',name:'Ethereum'},{id:'Base',name:'Base'}],free:11.4e9,clock:'7:42'};
   const work=()=>{const j=st.jobs.shift();if(j){st.items.push(item(all.find(x=>x.key==j.key)));X.add(j.show,j.key)}if(st.jobs.length)setTimeout(work,900)};
   const X=slideshows(st),move=X.move;
@@ -210,7 +223,7 @@ const D=(()=>{
     if(path=='/api/show')X.api(b);
     if(path=='/api/settings')Object.assign(st.settings,b);
     if(path=='/api/item'){const at=st.items.findIndex(i=>i.id==b.id),i=st.items[at],a=b.action;
-      if(a=='delete'){if(st.player.showing==i.id)move(1);st.items.splice(at,1);X.forget(i.id)}if(a=='hide')i.hidden=true;if(a=='unhide')i.hidden=false;if(a=='live')i.live=true;if(a=='still')i.live=false;if(a=='fit')i.fit=b.value;if(a=='tag'){const v=JSON.parse(b.value);i.name=v.name.trim()||i.name;i.artist=v.artist.trim();i.tag=v.tag}
+      if(a=='delete'){if(st.player.showing==i.id)move(1);st.items.splice(at,1);X.forget(i.id)}if(a=='hide')i.hidden=true;if(a=='unhide')i.hidden=false;if(a=='live')i.live=true;if(a=='still')i.live=false;if(a=='fit')i.fit=b.value;if(a=='tag'){const v=JSON.parse(b.value);i.name=v.name.trim()||i.name;i.artist=v.artist.trim();i.tag=v.tag;i.shape=v.shape||''}
       const to=a=='earlier'?at-1:a=='later'?at+1:-1;if(to>=0&&to<st.items.length)st.items.splice(to,0,st.items.splice(at,1)[0])}
     if(path=='/api/setup'||path=='/api/link'||path=='/api/wallet'||path=='/api/key')return{error:'This works on the real frame, not in the preview'};
     return JSON.parse(JSON.stringify(st))}
@@ -231,21 +244,43 @@ $('#login form').onsubmit=async e=>{e.preventDefault();$('#pinbad').textContent=
   try{await api('/api/login',{pin:$('#pin').value});$('#pin').value='';poll()}catch(x){$('#pinbad').textContent=x.message}};
 async function poll(){clearTimeout(timer);
   if(!document.hidden)try{draw(await api('/api/state'))}catch(e){if(S)$('#state').textContent='Frame not reachable'}
-  timer=setTimeout(()=>{if(S)poll()},S&&S.jobs.some(j=>!j.why)?1500:4000)}
+  timer=setTimeout(()=>{if(S)poll()},S&&S.jobs.some(j=>!j.why&&!j.up)?1500:4000)}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&S)poll()});
 const label={web:'Web page',video:'Video',anim:'Animation',image:'Picture'};
-function pic(box,i){const key=i?i.id:'';if(box.dataset.key===key)return;box.dataset.key=key;box.textContent=i?label[i.type]:'';
+function pic(box,i){const key=i?i.id+(i.still||i.file||''):'';if(box.dataset.key===key)return;box.dataset.key=key;box.textContent=i?label[i.type]:'';
   if(i&&(i.type!='web'||i.still)){const m=new Image;m.alt='';m.onload=()=>{if(box.dataset.key===key)box.replaceChildren(m)};m.src=D.art[i.id]}}
+
+// ---- Shapes and kinds ----
+const FORMS=[['portrait','Portrait'],['landscape','Landscape'],['square','Square']],KINDS=[['still','Still'],['animated','Animated'],['video','Video'],['live','Live']];
+const byRatio=(w,h)=>!w||!h?'':w/h>1.05?'landscape':w/h<.95?'portrait':'square';
+const form=i=>i.shape||byRatio(i.w,i.h),kind=i=>i.type=='web'?'live':i.type=='video'?'video':i.moves?'animated':'still';
+const F={grid:new Set,edit:new Set,nft:new Set};
+const pass=(f,fo,ki)=>{const a=FORMS.filter(x=>f.has(x[0])),b=KINDS.filter(x=>f.has(x[0]));return(!a.length||a.some(x=>x[0]==fo))&&(!b.length||b.some(x=>x[0]==ki))};
+/** Draws the filter buttons. Only tags that some piece has are offered. */
+function chips(el,f,tags,redraw,always){const n={};for(const t of tags)if(t)n[t]=(n[t]||0)+1;
+  const on=g=>g.filter(([k])=>n[k]||(always&&g===FORMS)),a=on(FORMS),b=on(KINDS);
+  for(const k of[...f])if(![...a,...b].some(x=>x[0]==k))f.delete(k);
+  el.hidden=a.length<2&&b.length<2;
+  const sig=JSON.stringify([a,b,n,[...f]]);if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+  const had=el.contains(document.activeElement)?document.activeElement.dataset.f:null;
+  const mk=(k,t,c)=>{const x=document.createElement('button');x.type='button';x.dataset.f=k;x.textContent=t+(c?` ${c}`:'');x.setAttribute('aria-pressed',k?f.has(k):!f.size);
+    x.onclick=()=>{if(!k)f.clear();else f.has(k)?f.delete(k):f.add(k);redraw()};return x};
+  const parts=[mk('','All')];for(const g of[a,b])if(g.length>1||g.some(x=>f.has(x[0])))parts.push(...(parts.length>1?[document.createElement('i')]:[]),...g.map(([k,t])=>mk(k,t,always?0:n[k])));
+  el.replaceChildren(...parts);if(had!==null){const x=[...el.querySelectorAll('button')].find(x=>x.dataset.f==had);if(x)x.focus()}}
+const size=i=>/\.svg$/.test(i.still||i.file||'')?'sharp at any size':i.w?`${i.w} × ${i.h}`:'';
+function fact(i){const f=FORMS.find(x=>x[0]==form(i)),k={still:'still picture',animated:'animation',video:'video',live:'live piece'}[kind(i)],z=size(i);
+  const s=(f?f[1]+' '+k:k[0].toUpperCase()+k.slice(1));return s+(z?kind(i)=='live'?`. Its still picture is ${z}.`:`, ${z}.`:'.')}
 function draw(s){S=s;$('#login').hidden=true;$('main').hidden=view!='main';$('#picker').hidden=view!='picker';$('#editor').hidden=view!='editor';jobs();showList();if(view=='picker')walletUi();if(view=='editor')editorUi();
   const p=s.player,cur=s.items.find(i=>i.id==p.showing);
   $('#state').textContent=p.asleep?'Dark for the night':p.held?'Holding this piece':'';
   if(p.w&&p.h)$('#nowpic').style.setProperty('--shape',p.w/p.h);pic($('#nowart'),cur);tagUi(cur);$('#nowname').textContent=cur?cur.name:p.asleep?'Dark until '+s.settings.sleepTo:s.items.length?'Opening…':'No art yet';
   $('#hold').textContent=p.held?'Play':'Hold';
-  $('#count').textContent=s.items.length?`On the frame (${s.items.length})`:'On the frame';$('#empty').hidden=!!s.items.length;
+  chips($('#fgrid'),F.grid,s.items.flatMap(i=>[form(i),kind(i)]),()=>draw(S));const seen=s.items.filter(i=>pass(F.grid,form(i),kind(i)));
+  $('#count').textContent=s.items.length?`On the frame (${seen.length<s.items.length?seen.length+' of ':''}${s.items.length})`:'On the frame';$('#none').hidden=!s.items.length||!!seen.length;screenUi(p);$('#empty').hidden=!!s.items.length;
   const g=$('#grid'),have=new Map([...g.children].map(l=>[l.dataset.id,l]));
-  s.items.forEach((i,n)=>{let l=have.get(i.id);have.delete(i.id);
+  seen.forEach((i,n)=>{let l=have.get(i.id);have.delete(i.id);
     if(!l){l=document.createElement('li');l.dataset.id=i.id;l.innerHTML='<button><span class="pic"></span><span class="name"></span></button>';
-      l.firstChild.onclick=()=>sheet(i.id);pic(l.querySelector('.pic'),i)}
+      l.firstChild.onclick=()=>sheet(i.id)}pic(l.querySelector('.pic'),i);
     l.className=(cur&&cur.id==i.id?'on ':'')+(i.hidden?'off':'');l.querySelector('.name').textContent=(i.hidden?'Hidden: ':'')+i.name;
     if(g.children[n]!==l)g.insertBefore(l,g.children[n]||null)});
   have.forEach(l=>l.remove());
@@ -255,6 +290,16 @@ function draw(s){S=s;$('#login').hidden=true;$('main').hidden=view!='main';$('#p
   const gb=s.free/1e9;
   $('#ver').textContent=p.version?`Art Frame ${p.version} is installed.`:'';
   $('#info').textContent=`${gb>=1?gb.toFixed(1)+' GB':Math.round(s.free/1e6)+' MB'} free on the frame. Its clock says ${s.clock}.`+(p.trouble?` Last problem: ${p.trouble}`:'')}
+const by=s=>s.replace('x',' × ');
+function screenUi(p){const c=p.screen||{},b=$('#screen'),t=[];b.hidden=!p.w;if(!p.w)return;
+  t.push(`Art is drawn at ${p.w} × ${p.h}.`);
+  if(c.on)t.push('The sharper screen setting is on.');else if(c.best)t.push(`This screen can also run at ${by(c.best)}.`);
+  else if(c.panel){const[a,d]=c.panel.split('x').map(Number);if(a*d>p.w*p.h*1.2)t.push(`The panel reports ${by(c.panel)}, but Android on this frame draws apps at the smaller size.`)}
+  b.children[0].textContent=t.join(' ');b.children[1].hidden=!c.best&&!c.on;b.children[1].textContent=c.on?'Turn off the sharper setting':'Try the sharper setting';
+  if($('#sharp').open&&!c.trying&&Date.now()-sharpAt>6000){$('#sharp').close();toast('Went back to the usual setting')}}
+let sharpAt=0;const sharp=a=>act('/api/control',{action:a}).then(()=>setTimeout(poll,600));
+$('#screen button').onclick=()=>{if(S.player.screen.on)return sharp('sharp-off');sharpAt=Date.now();sharp('sharp-try');$('#sharp').showModal()};
+$('#sharpyes').onclick=()=>{$('#sharp').close();sharp('sharp-keep')};$('#sharpno').onclick=()=>{$('#sharp').close();sharp('sharp-off')};
 const byline=i=>i.artist||(i.collection&&!i.name.toLowerCase().includes(i.collection.toLowerCase())?i.collection:'');
 let tagKey='',tagTimer;function tagUi(i){const t=$('#nowtag'),m=S.settings.tag,bg=S.settings.background,n=$('#nowpic');
   n.style.background=bg;n.style.setProperty('--fit',i&&(i.fit?i.fit=='fill':S.settings.fill)?'cover':'contain');
@@ -267,7 +312,7 @@ $('#hold').onclick=()=>act('/api/control',{action:S.player.held?'play':'hold'}).
 all('[data-k]').forEach(e=>e.onchange=()=>{let v=e.type=='checkbox'?e.checked:e.value;const k=e.dataset.k;
   if(k=='fill')v=v=='true';if(k=='seconds'||k=='rotation')v=+v;if(v==='')return;
   if(e.tagName=='SELECT'||e.type=='checkbox')e.blur();act('/api/settings',{[k]:v})});
-function sheet(id){open=id;sure=false;const i=S.items.find(x=>x.id==id);$('#sheet h2').textContent=i.name;
+function sheet(id){open=id;sure=false;const i=S.items.find(x=>x.id==id);$('#sheet h2').textContent=i.name;$('#fact').textContent=fact(i);
   $('[data-a=hide]').textContent=i.hidden?'Put back in rotation':'Take out of rotation';const live=$('[data-a=live]');live.hidden=!(i.type=='web'&&i.still);live.textContent=i.live?'Show a still picture instead':'Run it live';
   const fills=i.fit?i.fit=='fill':S.settings.fill;$('[data-a=fit]').textContent=fills?'Show all of this piece':'Fill the screen with this piece';$('[data-a=fit]').hidden=i.type=='web'&&(i.live||!i.still);
   $('[data-a=delete]').textContent='Remove from frame';$('#sheet').showModal()}
@@ -275,10 +320,10 @@ all('[data-a]').forEach(b=>b.onclick=async()=>{const a=b.dataset.a,i=S.items.fin
   if(a=='close'||!i)return d.close();
   if(a=='show'){d.close();await act('/api/control',{action:'show',id:open});setTimeout(poll,1800);return}
   if(a=='delete'&&!sure){sure=true;b.textContent='Tap again to remove it for good';return}
-  let v='';if(a=='fit')v=(i.fit?i.fit=='fill':S.settings.fill)?'whole':'fill';if(a=='tag'){d.close();$('#ttitle').value=i.name;$('#tartist').value=i.artist||'';$('#tshow').checked=i.tag;return $('#tagedit').showModal()}
+  let v='';if(a=='fit')v=(i.fit?i.fit=='fill':S.settings.fill)?'whole':'fill';if(a=='tag'){d.close();$('#ttitle').value=i.name;$('#tartist').value=i.artist||'';$('#tshow').checked=i.tag;$('#tshape').options[0].text='Automatic'+(byRatio(i.w,i.h)?` (${byRatio(i.w,i.h)})`:'');$('#tshape').value=i.shape||'';return $('#tagedit').showModal()}
   if(a!='earlier'&&a!='later')d.close();
   await act('/api/item',{id:open,action:a=='hide'&&i.hidden?'unhide':a=='live'&&i.live?'still':a,value:v})});
-$('#tsave').onclick=async()=>{$('#tagedit').close();await act('/api/item',{id:open,action:'tag',value:JSON.stringify({name:$('#ttitle').value,artist:$('#tartist').value,tag:$('#tshow').checked})})};
+$('#tsave').onclick=async()=>{$('#tagedit').close();await act('/api/item',{id:open,action:'tag',value:JSON.stringify({name:$('#ttitle').value,artist:$('#tartist').value,tag:$('#tshow').checked,shape:$('#tshape').value})})};
 $('#sheet').onclick=e=>{if(e.target===$('#sheet'))$('#sheet').close()};
 $('#link').onsubmit=async e=>{e.preventDefault();const u=$('#url'),b=$('#link button');if(!u.value.trim())return;
   b.disabled=true;b.textContent='Adding…';if(await act('/api/link',{url:u.value})){u.value='';toast('Added')}b.disabled=false;b.textContent='Add'};
@@ -311,12 +356,12 @@ async function upd(f){return toast('Updating works on the real frame, not in the
 // ---- Backup ----
 $('#savesetup').onclick=()=>{const nft=id=>(S.items.find(i=>i.id==id)||{}).nft,
     o={artframe:1,saved:new Date().toISOString(),wallets:S.wallets,settings:S.settings,
-      items:S.items.filter(i=>i.nft).map(({nft,name,artist,tag,fit,live,hidden})=>({nft,name,artist,tag,fit,live,hidden})),
+      items:S.items.filter(i=>i.nft).map(({nft,name,artist,tag,fit,live,hidden,shape})=>({nft,name,artist,tag,fit,live,hidden,shape})),
       shows:S.shows.map(s=>({name:s.name,seconds:s.seconds,shuffle:s.shuffle,playing:s.id==S.active,nfts:s.ids.map(nft).filter(Boolean)}))},
     a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o,null,1)],{type:'application/json'}));a.download='Art Frame setup.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000);toast('Saved to your downloads')};
 $('#loadsetup').onclick=()=>{if(!S.hasKey){toast('Add your Alchemy key first, then load the setup');go('picker');return}$('#setupfile').click()};
 $('#setupfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let o;try{o=JSON.parse(await f.text())}catch(x){toast("That isn't an Art Frame setup file");return}
-  if(await act('/api/setup',o)){scrollTo(0,0);toast(S.jobs.length?`Setup loaded. Bringing ${S.jobs.length} pieces to the frame`:'Setup loaded')}};
+  if(await act('/api/setup',o)){scrollTo(0,0);const n=S.jobs.filter(j=>!j.why&&!j.up).length;toast(n?`Setup loaded. Bringing ${n} pieces to the frame`:'Setup loaded')}};
 
 // ---- Slideshows ----
 const every=n=>{const o=[...$('#esec').options].find(o=>o.value==n);return o?o.text:n+' seconds'};
@@ -332,13 +377,17 @@ let E=null;
 function edit(r){E=r?{id:r.id,ids:[...r.ids],known:[...r.ids]}:{id:'',ids:[],known:[]};
   $('#etitle').textContent=r?'Edit slideshow':'New slideshow';$('#ename').value=r?r.name:'';$('#eshuf').checked=!!(r&&r.shuffle);
   const c=$('#esec'),v=String(r?r.seconds:300);if(![...c.options].some(o=>o.value==v))c.add(new Option(v+' seconds',v));c.value=v;
-  $('#edel').hidden=!r;delete $('#edel').dataset.sure;$('#edel').textContent='Delete slideshow';$('#epicks').replaceChildren();go('editor')}
+  $('#edel').hidden=!r;delete $('#edel').dataset.sure;$('#edel').textContent='Delete slideshow';$('#epicks').replaceChildren();F.edit.clear();go('editor')}
 $('#newshow').onclick=()=>edit(null);$('#ecancel').onclick=()=>{E=null;go('main')};
 function editorUi(){const s=S.shows.find(x=>x.id==E.id);
   if(s){for(const i of s.ids)if(!E.known.includes(i)){E.known.push(i);if(!E.ids.includes(i))E.ids.push(i)}}
   E.ids=E.ids.filter(i=>S.items.some(x=>x.id==i));
+  chips($('#fedit'),F.edit,S.items.flatMap(i=>[form(i),kind(i)]),editorUi);
+  const v=S.items.filter(i=>pass(F.edit,form(i),kind(i))),add=v.filter(i=>!E.ids.includes(i.id)),bt=$('#eall');
+  bt.hidden=v.length<2;bt.textContent=add.length?`Add ${add.length==v.length?'all ':'the other '}${add.length} shown`:`Take out all ${v.length} shown`;
+  bt.onclick=()=>{E.ids=add.length?[...E.ids,...add.map(i=>i.id)]:E.ids.filter(x=>!v.some(i=>i.id==x));editorUi()};
   const g=$('#epicks'),have=new Map([...g.children].map(b=>[b.dataset.id,b]));
-  S.items.forEach((i,n)=>{let b=have.get(i.id);have.delete(i.id);
+  v.forEach((i,n)=>{let b=have.get(i.id);have.delete(i.id);
     if(!b){b=document.createElement('button');b.dataset.id=i.id;b.innerHTML='<span class="pic"></span><span class="name"></span>';b.onclick=()=>{const at=E.ids.indexOf(i.id);at<0?E.ids.push(i.id):E.ids.splice(at,1);editorUi()};pic(b.firstChild,i)}
     b.children[1].textContent=i.name;const at=E.ids.indexOf(i.id);b.setAttribute('aria-pressed',at>=0);let t=b.querySelector('.num');
     if(at>=0){if(!t){t=document.createElement('span');t.className='num';b.append(t)}t.textContent=at+1}else if(t)t.remove();
@@ -355,8 +404,9 @@ $('#edel').onclick=async()=>{const b=$('#edel');if(!b.dataset.sure){b.dataset.su
   delete b.dataset.sure;if(await act('/api/show',{delete:E.id})){E=null;go('main')}};
 
 // ---- Wallet ----
-function jobs(){const w=S.jobs.filter(j=>!j.why),f=S.jobs.filter(j=>j.why),b=$('#jobs');b.replaceChildren();
+function jobs(){const w=S.jobs.filter(j=>!j.why&&!j.up),q=S.jobs.filter(j=>j.up).length,f=S.jobs.filter(j=>j.why),b=$('#jobs');b.replaceChildren();
   if(w.length){const p=document.createElement('p');p.textContent=`Bringing ${w.length} ${w.length==1?'piece':'pieces'} to the frame. You can close this page.`;b.append(p)}
+  if(q){const p=document.createElement('p');p.className='soft';p.textContent=`Checking ${q} ${q==1?'piece':'pieces'} already here for a sharper file. This runs by itself.`;b.append(p)}
   if(f.length){for(const j of f){const p=document.createElement('p');p.className='bad';p.textContent=`${j.name||'A piece'} wasn't added: ${j.why}`;b.append(p)}
     const c=document.createElement('button');c.textContent='OK';c.onclick=()=>act('/api/clear',{});b.append(c)}}
 const N=new Map,picked=new Set;let target='',run=0,limit=120,shownWallets=null,rekey=false;
@@ -377,7 +427,7 @@ $('#addwallet').onsubmit=async e=>{e.preventDefault();const b=$('#addwallet butt
 async function scan(){const mine=++run,ws=S.wallets,nets=S.nets,bad=new Map;N.clear();limit=120;list();
   const todo=[];for(const n of nets)for(const w of ws)todo.push([w,n]);const all=todo.length;let done=0;
   const say=()=>{if(mine!==run)return;const real=[...N.values()].filter(x=>!x.spam).length;
-    $('#progress').textContent=(done<all?`Looking… ${real} found so far.`:`${real} NFTs found.`)+[...bad].map(([n,m])=>` ${n} couldn't be checked (${m}).`).join('')};say();
+    $('#progress').textContent=(done<all?`Looking… ${real} found so far.`:`${real} NFTs found.`)+[...bad].map(([n,m])=>` The ${n} network couldn't be checked (${m}).`).join('')};say();
   const worker=async()=>{while(todo.length&&mine===run){const[w,n]=todo.shift();let next='';
     if(!bad.has(n.name))do{try{const r=await api(`/api/nfts?wallet=${w.address}&net=${n.id}&next=${encodeURIComponent(next)}`);if(mine!==run)return;
         for(const i of r.items)N.set(i.key,{...i,net:n.name});next=r.next;say();list()}
@@ -389,16 +439,27 @@ function list2(){const sp=$('#spam').checked,c=$('#col'),was=c.value,q=$('#find'
   for(const i of N.values()){if(i.spam){hid++;if(!sp)continue}cols.set(i.collection,(cols.get(i.collection)||0)+1)}
   $('#spamrow').hidden=!hid;$('#spamrow span').textContent=`Also show ${hid} that look like spam`;
   c.replaceChildren(new Option('All collections',''),...[...cols].sort((a,b)=>a[0].localeCompare(b[0])).map(([n,k])=>new Option(`${n} (${k})`,n)));c.value=cols.has(was)?was:'';
-  const v=[...N.values()].filter(i=>(sp||!i.spam)&&(!c.value||i.collection===c.value)&&(!q||(i.name+' '+i.collection).toLowerCase().includes(q)))
+  const base=[...N.values()].filter(i=>(sp||!i.spam)&&(!c.value||i.collection===c.value)&&(!q||(i.name+' '+i.collection).toLowerCase().includes(q)));
+  chips($('#fnft'),F.nft,[...N.values()].filter(i=>sp||!i.spam).map(i=>i.kind),()=>{limit=120;list()},true);$('#fnft').hidden=!N.size;sizeUp(base);
+  const v=base.filter(i=>pass(F.nft,shapes.get(i.key),i.kind))
     .sort((a,b)=>a.collection.localeCompare(b.collection)||a.name.localeCompare(b.name,undefined,{numeric:true}));
   const g=$('#nfts'),have=new Map([...g.children].map(b=>[b.dataset.k,b]));
   g.replaceChildren(...v.slice(0,limit).map(i=>have.get(i.key)||tile(i)));
   $('#more').hidden=v.length<=limit;marks()}
+// The wallet service doesn't give a picture's shape, so it's read from the small previews, and only when a shape is asked for.
+const shapes=new Map;let toSize=[],sizing=0;
+function learn(i,m){shapes.set(i.key,m?byRatio(m.naturalWidth,m.naturalHeight):'')}
+function sizeUp(base){const want=FORMS.some(x=>F.nft.has(x[0]));toSize=want?base.filter(i=>!shapes.has(i.key)):[];
+  const lost=want?base.filter(i=>shapes.get(i.key)==='').length:0;
+  $('#sizing').textContent=toSize.length?`Checking shapes… ${toSize.length} to go.`:lost?`${lost} without a preview can't be sorted by shape.`:'';
+  while(sizing<8&&toSize.length){const i=toSize.shift();if(shapes.has(i.key)||i.sizing)continue;i.sizing=true;sizing++;
+    const m=new Image,end=ok=>{if(!i.sizing)return;i.sizing=false;clearTimeout(t);sizing--;learn(i,ok?m:null);list()},t=setTimeout(()=>end(false),15000);
+    m.referrerPolicy='no-referrer';m.onload=()=>end(true);m.onerror=()=>end(false);if(i.thumb)m.src=i.thumb;else end(false)}}
 function tile(i){const b=document.createElement('button');b.dataset.k=i.key;b.innerHTML='<span class="pic">No preview</span><span class="name"></span><span class="name"></span>';
   b.title=i.name;b.children[1].textContent=i.name;b.children[2].textContent=i.collection+(i.net=='Ethereum'?'':', '+i.net);
-  if(i.thumb){const m=new Image,p=b.firstChild;m.alt='';m.loading='lazy';m.referrerPolicy='no-referrer';p.textContent='';m.onerror=()=>m.replaceWith('No preview');m.src=i.thumb;p.append(m)}
+  if(i.thumb){const m=new Image,p=b.firstChild;m.alt='';m.loading='lazy';m.referrerPolicy='no-referrer';p.textContent='';m.onload=()=>learn(i,m);m.onerror=()=>m.replaceWith('No preview');m.src=i.thumb;p.append(m)}
   b.onclick=()=>{picked.has(i.key)?picked.delete(i.key):picked.add(i.key);marks()};return b}
-function marks(){const into=target&&S.shows.find(s=>s.id==target),on=new Set(S.items.filter(i=>!into||into.ids.includes(i.id)).map(i=>i.nft)),coming=new Set(S.jobs.filter(j=>!j.why).map(j=>j.key));
+function marks(){const into=target&&S.shows.find(s=>s.id==target),on=new Set(S.items.filter(i=>!into||into.ids.includes(i.id)).map(i=>i.nft)),coming=new Set(S.jobs.filter(j=>!j.why&&!j.up).map(j=>j.key));
   for(const b of $('#nfts').children){const k=b.dataset.k,t=on.has(k)?into?'In this slideshow':'On the frame':coming.has(k)?'On its way':'';if(t)picked.delete(k);
     b.disabled=!!t;b.setAttribute('aria-pressed',picked.has(k));let g=b.querySelector('.tag');
     if(t){if(!g){g=document.createElement('span');g.className='tag';b.firstChild.append(g)}g.textContent=t}else if(g)g.remove()}

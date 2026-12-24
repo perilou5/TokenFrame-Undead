@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="app.artframe.player" android:versionCode="12" android:versionName="2.1"
+    package="app.artframe.player" android:versionCode="13" android:versionName="2.2"
     android:installLocation="internalOnly">
   <!-- targetSdk 22 on purpose: permissions are granted at install (no touch prompts on a wall display)
        and the app may open itself at boot on Android 10+. -->

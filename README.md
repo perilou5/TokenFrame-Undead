@@ -9,6 +9,8 @@ Made by [@pman555](https://x.com/pman555) on X (AKA perilous). Not affiliated wi
 ## What it does
 
 - **Pick NFTs straight from your wallets.** Add wallet addresses or ENS names, browse what you hold, and tap the pieces to hang. Ethereum, Base, Arbitrum, Optimism, Polygon, Zora, Shape, ApeChain and Abstract are supported. It only reads public addresses: you never connect a wallet or sign anything.
+- **The sharpest file on record.** The frame looks past reduced and cropped copies for the full-size original, and swaps in better files for pieces already hung.
+- **Automatic tags and filters.** Pieces are tagged portrait, landscape or square, and still, animated, video or live. Filter your wallet, the frame, or a slideshow by any mix.
 - **Slideshows.** Make named playlists, each with its own order, timing (10 seconds to a day) and shuffle.
 - **Title and artist tag** in the bottom right corner, always shown, briefly shown, or off. Editable per piece.
 - **Live generative art** (Art Blocks and similar) runs on the frame, with a still image as a fallback.

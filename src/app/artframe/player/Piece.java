@@ -9,6 +9,7 @@ import android.os.*;
 import android.view.*;
 import android.webkit.*;
 import android.widget.ImageView;
+import java.io.ByteArrayInputStream;
 import java.io.File;
 
 /** One artwork on screen. Every method runs on the main thread. */
@@ -44,13 +45,13 @@ abstract class Piece {
         File f = swap ? new File(lib.dir, i.still) : lib.fileOf(i);
         Piece p = type.equals(Library.IMAGE) ? new Picture(c, f, i, h, w, ht, fill, stay)
             : type.equals(Library.VIDEO) ? new Video(c, f, i, h, fill, sound, stay, hold)
-            : new Web(c, f, type, i, h, fill, bg, stay);
+            : new Web(c, f, type, i, h, w, fill, bg, stay);
         p.still = swap;
         return p;
     }
 
     static class Picture extends Piece {
-        Picture(final Context c, final File f, Library.Item i, Host h, final int w, final int ht, boolean fill, long stay) {
+        Picture(final Context c, final File f, Library.Item i, Host h, final int w, final int ht, final boolean fill, long stay) {
             super(i, h, stay);
             final ImageView v = new ImageView(c);
             v.setScaleType(fill ? ImageView.ScaleType.CENTER_CROP : ImageView.ScaleType.FIT_CENTER);
@@ -59,7 +60,7 @@ abstract class Piece {
             new Thread(new Runnable() { public void run() {
                 Bitmap b = null;
                 String why = "the picture couldn't be read";
-                try { b = Pictures.load(f, w, ht); } catch (Exception e) { why = e.toString(); } catch (OutOfMemoryError e) { why = "the picture is too large"; }
+                try { b = Pictures.load(f, w, ht, fill); } catch (Exception e) { why = e.toString(); } catch (OutOfMemoryError e) { why = "the picture is too large"; }
                 final Bitmap bm = b;
                 final String reason = why;
                 main.post(new Runnable() { public void run() {
@@ -158,7 +159,9 @@ abstract class Piece {
     /** Live web pages, generative HTML files, and the formats the system browser animates best: GIF, WebP and SVG. */
     static class Web extends Piece {
         private boolean told;
-        Web(Context c, File f, String type, final Library.Item i, Host h, boolean fill, int bg, long stay) {
+        private volatile int hops;
+        private volatile String hopFrom = "";
+        Web(Context c, File f, String type, final Library.Item i, Host h, final int wide, boolean fill, int bg, long stay) {
             super(i, h, stay);
             WebView v = new WebView(c);
             view = v;
@@ -176,7 +179,15 @@ abstract class Piece {
             s.setUseWideViewPort(true);
             s.setLoadWithOverviewMode(true);
             v.setWebViewClient(new WebViewClient() {
-                @Override public void onPageFinished(WebView x, String url) { tell(); }
+                @Override public void onPageFinished(WebView x, String url) { if (!url.equals(hopFrom)) tell(); }
+                /** Art made to be shown on its own is opened at the screen's true size. Pasted web pages are left alone. */
+                @Override public WebResourceResponse shouldInterceptRequest(WebView x, WebResourceRequest r) {
+                    if (picture || !(local || i.nft.length() > 0) || !r.isForMainFrame() || !"GET".equals(r.getMethod()) || hops > 5) return null;
+                    LivePage p = LivePage.open(r.getUrl().toString(), wide, r.getRequestHeaders().get("User-Agent"));
+                    if (p == null) return null;
+                    if (p.hop) { hops++; hopFrom = r.getUrl().toString(); }
+                    return new WebResourceResponse("text/html", p.charset, new ByteArrayInputStream(p.body));
+                }
                 @Override public boolean shouldOverrideUrlLoading(WebView x, String url) {
                     return !(url.startsWith("http://") || url.startsWith("https://"));
                 }

@@ -40,13 +40,16 @@ const D=(()=>{
       const k=`${net}:${c.address.toLowerCase()}:${id}`,still=typeof m.image=='string'?m.image:'';
       const move=String(m.animation_url||an.originalUrl||''),mime=an.contentType||'';
       const type=/^video/.test(mime)||/\.(mp4|webm|mov)$/i.test(move)?'video':move&&!/^(audio|model|image)/.test(mime)&&!/\.(mp3|wav|glb|gltf|gif|png|jpe?g)$/i.test(move)?'web':'image';
-      seen.set(k,{name,col,artist:ARTIST(m,col),type,full:web(im.cachedUrl||im.originalUrl||still||im.pngUrl||im.thumbnailUrl)});
-      items.push({key:k,name,collection:col,thumb:web(im.thumbnailUrl||im.cachedUrl||im.pngUrl||im.originalUrl||still),spam:String(c.isSpam)=='true'||JUNK.test(name+' '+col)})}
+      const own=String(im.originalUrl||''),osea=/^https:\/\/i2c\.seadn\.io\/[^?]+\.(png|jpe?g|webp|gif|avif)$/i.test(own);
+      const kind=type=='web'?'live':type=='video'||/^video/.test(im.contentType||'')?'video':mime=='image/gif'||/\.gif$/i.test(move)||im.contentType=='image/gif'?'animated':'still';
+      seen.set(k,{kind,name,col,artist:ARTIST(m,col),type,full:osea?own+'?w=3840':web(im.cachedUrl||im.originalUrl||still||im.pngUrl||im.thumbnailUrl)});
+      items.push({key:k,name,collection:col,kind,thumb:osea?own+'?w=400':web(im.thumbnailUrl||im.cachedUrl||im.pngUrl||im.originalUrl||still),spam:String(c.isSpam)=='true'||JUNK.test(name+' '+col)})}
     return{items,next:r.pageKey||''}}
   let working=false;
   async function work(){if(working)return;working=true;while(st.jobs.some(j=>!j.why)){await sleep(500);const j=st.jobs.find(j=>!j.why),x=seen.get(j.key);j.name=x?x.name:'';
       if(!x||!x.full){j.why='it has no picture on record';continue}
-      const id='d'+n++;art[id]=x.full;st.items.push({id,type:x.type,name:x.name,nft:j.key,collection:x.col,artist:x.artist,tag:true,still:x.type=='web'?'s':'',live:true,fit:'',hidden:false,file:'f'});st.jobs.splice(st.jobs.indexOf(j),1);X.add(j.show,j.key);if(!st.player.showing)st.player.showing=id;store()}working=false}
+      const m=await new Promise(r=>{const m=new Image,t=setTimeout(()=>r(null),12000);m.referrerPolicy='no-referrer';m.onload=()=>{clearTimeout(t);r(m)};m.onerror=()=>{clearTimeout(t);r(null)};m.src=x.full});
+      const id='d'+n++;art[id]=x.full;st.items.push({id,type:x.type,name:x.name,nft:j.key,collection:x.col,artist:x.artist,tag:true,still:x.type=='web'?'s':'',live:true,fit:'',hidden:false,file:'f',w:m?m.naturalWidth:0,h:m?m.naturalHeight:0,moves:x.kind=='animated',shape:''});st.jobs.splice(st.jobs.indexOf(j),1);X.add(j.show,j.key);if(!st.player.showing)st.player.showing=id;store()}working=false}
   const X=slideshows(st,saved),move=X.move;
   store=()=>keep.set({key,inPath,wallets:st.wallets,items:st.items,settings:st.settings,shows:st.shows,active:st.active,showing:st.player.showing,art,n});
   async function reply(path,b){
@@ -63,7 +66,7 @@ const D=(()=>{
     if(path=='/api/show')X.api(b);
     if(path=='/api/settings')Object.assign(st.settings,b);
     if(path=='/api/item'){const at=st.items.findIndex(i=>i.id==b.id),i=st.items[at],a=b.action;
-      if(a=='hide')i.hidden=true;if(a=='unhide')i.hidden=false;if(a=='live')i.live=true;if(a=='still')i.live=false;if(a=='fit')i.fit=b.value;if(a=='tag'){const v=JSON.parse(b.value);i.name=v.name.trim()||i.name;i.artist=v.artist.trim();i.tag=v.tag}
+      if(a=='hide')i.hidden=true;if(a=='unhide')i.hidden=false;if(a=='live')i.live=true;if(a=='still')i.live=false;if(a=='fit')i.fit=b.value;if(a=='tag'){const v=JSON.parse(b.value);i.name=v.name.trim()||i.name;i.artist=v.artist.trim();i.tag=v.tag;i.shape=v.shape||''}
       if(a=='delete'){st.items.splice(at,1);X.forget(i.id)}if((a=='delete'||a=='hide')&&st.player.showing==i.id)move(1);if(a=='unhide'&&!st.player.showing)move(1);
       const to=a=='earlier'?at-1:a=='later'?at+1:-1;if(to>=0&&to<st.items.length)st.items.splice(to,0,st.items.splice(at,1)[0])}
     if(path=='/api/setup')throw Error('Loading works on the real frame. This preview already remembers your setup');

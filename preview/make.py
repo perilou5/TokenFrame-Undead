@@ -8,7 +8,7 @@ for script,out in (('demo.js','Art Frame preview.html'),('live.js','Art Frame wi
   s=base
   r("<script>\nconst $","<script>\n"+open("common.js").read()+open(script).read()+"const $")
   r("r=await fetch(path","r=await D.fetch(path")
-  r("m.src='/thumb/'+i.id","m.src=D.art[i.id]")
+  r("m.src='/thumb/'+i.id+'?v='+(i.still||i.file)","m.src=D.art[i.id]")
   r("async function upd(f){","async function upd(f){return toast('Updating works on the real frame, not in the preview');")
   r("function send(fs){","function send(fs){return toast('Uploading works on the real frame, not in the preview');")
   r("</style>","#demo{max-width:430px;margin:0 auto;padding:10px 0;font-size:13px;color:var(--soft);text-align:center;border-bottom:1px solid var(--line)}main,#picker{max-width:430px!important}</style>")

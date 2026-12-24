@@ -61,6 +61,20 @@ public class WebServer {
         throw last;
     }
 
+    /** Background upkeep after start-up: sizes for older art first, then sharper files. */
+    public void tidy(final long wait) {
+        Thread t = new Thread(new Runnable() { public void run() {
+            try {
+                Thread.sleep(wait);
+                if (lib.measureAll()) player.changed();
+                wallets.recheck();
+            } catch (Exception e) { }
+        } }, "tidy");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
     private void accept() {
         while (!socket.isClosed()) {
             try {

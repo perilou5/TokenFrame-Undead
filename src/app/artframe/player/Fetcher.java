@@ -31,6 +31,55 @@ class Fetcher {
         return out;
     }
 
+    /** Addresses of a fuller-size copy, for hosts known to hand out reduced or cropped ones. */
+    static List<String> sharper(String link) {
+        List<String> out = new ArrayList<String>();
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("(?i)^(https?://)([^/?#]+)(/[^?#]*)(\\?[^#]*)?.*$").matcher(link.trim());
+        if (!m.matches()) return out;
+        String host = m.group(2).toLowerCase(Locale.US), path = m.group(3), query = m.group(4) == null ? "" : m.group(4).substring(1);
+        if (host.equals("i2c.seadn.io")) { out.add("https://raw2.seadn.io" + path); out.add("https://" + host + path + "?w=3840"); }
+        else if (host.equals("i.seadn.io")) out.add("https://" + host + path + "?w=3840");
+        else if (host.endsWith(".googleusercontent.com")) out.add("https://" + host + path.replaceFirst("=[a-z]\\d*[^/=]*$", "") + "=s0");
+        else if (host.equals("res.cloudinary.com") && path.matches(".*/upload/[a-z]{1,3}_[^/]+/.+")) out.add("https://" + host + path.replaceFirst("/upload/([a-z]{1,3}_[^/]+/)+", "/upload/") + (query.length() > 0 ? "?" + query : ""));
+        else if (query.length() > 0) {
+            StringBuilder q = new StringBuilder();
+            for (String kv : query.split("&")) if (!kv.matches("(?i)(w|h|width|height|img-width|img-height|resize|size)=\\d+.*")) q.append(q.length() > 0 ? "&" : "?").append(kv);
+            String u = m.group(1) + host + path + q;
+            if (q.length() < query.length() + 1) out.add(u);
+        }
+        out.remove(link.trim());
+        return out;
+    }
+
+    /** What a link is, however it's written, so the same file isn't fetched twice through different doors. */
+    static String same(String link) {
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile("^(?:ipfs://(?:ipfs/)*|https?://[^/]+/ipfs/)(.+)$").matcher(link.trim());
+        if (m.matches()) return "ipfs:" + m.group(1).replaceFirst("[?#].*$", "");
+        m = java.util.regex.Pattern.compile("^https?://([a-z0-9]{40,})\\.ipfs\\.[^/]+/(.*)$").matcher(link.trim());
+        if (m.matches()) return "ipfs:" + (m.group(1) + "/" + m.group(2)).replaceFirst("/$", "");
+        return link.trim().replaceFirst("^ar://", "https://arweave.net/");
+    }
+
+    /** The size a site reports for a file, or -1. */
+    static long length(String link) {
+        if (!link.matches("(?i)https?://.+")) return -1;
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(link.replace(" ", "%20")).openConnection();
+            c.setRequestMethod("HEAD");
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(12000);
+            c.setRequestProperty("User-Agent", AGENT);
+            c.setRequestProperty("Accept", ACCEPT);
+            c.setRequestProperty("Accept-Encoding", "identity");
+            try { return c.getResponseCode() == 200 && c.getHeaderField("Content-Length") != null ? Long.parseLong(c.getHeaderField("Content-Length")) : -1; }
+            finally { c.disconnect(); }
+        } catch (IOException e) { return -1; }
+        catch (RuntimeException e) { return -1; }
+    }
+    private static final String AGENT = "Mozilla/5.0 (Linux; Android) ArtFrame/2.2";
+    // Leaves out formats that older Android can't draw, which some sites would otherwise send.
+    private static final String ACCEPT = "image/png,image/jpeg,image/webp,image/gif,image/svg+xml,video/*,text/html,*/*;q=0.5";
+
     /** Adds a link that a person pasted. */
     static Library.Item add(Library lib, String link, String name) throws IOException {
         link = link.trim();
@@ -61,7 +110,8 @@ class Fetcher {
             c.setInstanceFollowRedirects(false);
             c.setConnectTimeout(20000);
             c.setReadTimeout(60000);
-            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) ArtFrame/1.1");
+            c.setRequestProperty("User-Agent", AGENT);
+            c.setRequestProperty("Accept", ACCEPT);
             try {
                 int code = c.getResponseCode();
                 if (code >= 300 && code < 400 && c.getHeaderField("Location") != null) {

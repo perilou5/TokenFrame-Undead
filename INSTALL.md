@@ -104,6 +104,7 @@ The page only works on your home Wi-Fi.
 2. Paste your **Alchemy API key** and tap **Save key**. The frame tests it before saving.
 3. Type a wallet address (starting `0x`) or an ENS name, and tap **Add wallet**. Repeat for each wallet.
 4. Wait while the frame looks through each network. Search, or filter by collection, to find pieces. Items that look like spam are hidden; a checkbox shows them.
+   - **Filter buttons** narrow the list by shape (Portrait, Landscape, Square) and kind (Still, Animated, Video, Live). Pick several at once: Portrait plus Video shows only portrait videos. Shapes are read from the small previews, so the first shape filter takes a moment in a large wallet.
 5. Tap the pieces you want, then tap **Hang on the frame**. You can close the page: the frame downloads them by itself, and a note shows its progress.
 6. Tap **Done** to return to the main page.
 
@@ -121,6 +122,16 @@ If you built a setup in the preview (step 2):
 - **Paste a link** to a picture, a video, or a web page such as a live generative piece.
 - **From a USB stick:** click the frame's screen and choose **Copy art from USB**.
 
+### Sharpness
+
+The frame hangs the largest version of each piece it can find. Some marketplaces store links to small or cropped copies, so it looks for the full-size original too. After updating from 2.1 or older, it checks the pieces already on the frame in the background and swaps in sharper files where they exist. Your titles, order and slideshows stay.
+
+Some art is small by design, such as pixel art, and stays that size on record. Tap a piece to see its size.
+
+### Tags and filters
+
+Every piece is tagged by itself: **Portrait**, **Landscape** or **Square**, and **Still**, **Animated**, **Video** or **Live**. Use the filter buttons above **On the frame** to narrow the list. If a shape is wrong, change it under **Edit title, artist and shape**.
+
 ### Managing pieces
 
 Tap any piece under **On the frame** to:
@@ -129,7 +140,7 @@ Tap any piece under **On the frame** to:
 - **Take out of rotation**, or put it back
 - **Show a still picture instead** or **Run it live**, for generative pieces
 - **Fill the screen with this piece** or **Show all of this piece**
-- **Edit title and artist**
+- **Edit title, artist and shape**
 - **Move earlier** or **Move later**
 - **Remove from frame**, tapping twice to confirm
 
@@ -140,8 +151,9 @@ Tap any piece under **On the frame** to:
 1. Under **Slideshows**, tap **New slideshow** and give it a name.
 2. Choose how often it changes under **Change every**. It starts at 5 minutes, and ranges from 10 seconds to 1 day.
 3. Tap pieces in the order you want them to play. Numbers show the order. Tick **Shuffle** to mix them up.
-4. Tap **Save and play**, or **Save** to keep it for later.
-5. Use **Add more from my wallet** inside a slideshow to add new pieces straight to it.
+4. To build one by type, such as only portrait pieces, use the filter buttons and tap **Add all … shown**.
+5. Tap **Save and play**, or **Save** to keep it for later.
+6. Use **Add more from my wallet** inside a slideshow to add new pieces straight to it.
 
 **Everything on the frame** is always available too. Tap **Play** beside any slideshow to switch to it.
 
@@ -159,7 +171,11 @@ Tap any piece under **On the frame** to:
 | Dark at night | Blank the screen between two times |
 | Ask for a code to connect | Require the 6-digit code once per browser (recommended) |
 
-The artist on the title tag comes from the NFT's own details where it has one. Otherwise the collection name is shown, and you can type the artist under **Edit title and artist**.
+The artist on the title tag comes from the NFT's own details where it has one. Otherwise the collection name is shown, and you can type the artist under **Edit title, artist and shape**.
+
+### Screen resolution
+
+The **Display** section says what size art is drawn at. If the frame's screen offers a sharper setting, a **Try the sharper setting** button appears there. It goes back by itself after 25 seconds unless you confirm that the picture looks right. Not every frame has one.
 
 ## 8. Test it, then hang the frame
 
@@ -200,6 +216,8 @@ The frame only accepts a newer Art Frame signed with the same key as the one ins
 | A network "couldn't be checked" | Turn that network on for your app in Alchemy. |
 | A piece "wasn't added" | Its file may be offline or in a format the frame can't show, such as audio or 3D. Try again later, or skip it. |
 | Spam pieces show up | They're hidden by default. Untick "Also show … that look like spam". |
+| A piece looks soft or blurry | Tap it to see its size. If it's small, that may be the largest version on record. If it was hung with 2.1 or older, leave the frame on for a while so it can look for a better file. |
+| A piece has no shape, or the wrong one | Tap it, choose Edit title, artist and shape, and pick one. |
 | A live piece runs slowly | Tap it and choose Show a still picture instead. |
 | "Ready for art" after a power cut, with art already added | Update to the newest release, which waits for storage at power-on. Then load your backup with Backup > Load a setup. |
 | The picture is sideways | Click the screen and choose Turn picture, or use Turn under Display. |

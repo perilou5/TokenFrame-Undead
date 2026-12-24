@@ -13,8 +13,8 @@ class Pictures {
         return new int[]{o.outWidth, o.outHeight};
     }
 
-    /** Decodes to at least w x h where the picture allows, and never above 4096 a side. */
-    static Bitmap load(File f, int w, int h) throws IOException {
+    /** Decodes with at least one picture dot for every screen dot where the picture allows, and never above 4096 a side. */
+    static Bitmap load(File f, int w, int h, boolean fill) throws IOException {
         int[] s = size(f);
         if (s[0] <= 0 || s[1] <= 0) return null;
         int turn = turn(f);
@@ -22,8 +22,9 @@ class Pictures {
         int iw = side ? s[1] : s[0], ih = side ? s[0] : s[1];
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = 1;
-        // Halve while the result still covers the screen on its tighter side, or is too big for the graphics chip.
-        while ((iw / (o.inSampleSize * 2) >= w && ih / (o.inSampleSize * 2) >= h)
+        double a = (double) w / iw, d = (double) h / ih, need = fill ? Math.max(a, d) : Math.min(a, d);
+        // Halve only while no detail that the screen could show is lost, or when it's too big for the graphics chip.
+        while (0.5 / o.inSampleSize >= need
             || (long) (iw / o.inSampleSize) * (ih / o.inSampleSize) > 34000000L) o.inSampleSize *= 2;
         Bitmap b = null;
         for (int t = 0; t < 4; t++) {

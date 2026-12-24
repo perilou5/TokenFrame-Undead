@@ -92,6 +92,8 @@ public class MainActivity extends Activity implements Piece.Host, WebServer.Play
         note.setVisibility(View.GONE);
         set = lib.playSettings();
         front = this;
+        Measure.video = new Measure.Video() { public int[] read(File f) { return Films.read(f); } };
+        if (set.optBoolean("hires")) sharpScreen(true);
         startServer();
         root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             public void onLayoutChange(View v, int l, int t, int r, int bt, int ol, int ot, int or, int ob) {
@@ -117,7 +119,7 @@ public class MainActivity extends Activity implements Piece.Host, WebServer.Play
             }, page);
             // Off the main thread, where some Android versions forbid opening network connections.
             Thread t = new Thread(new Runnable() { public void run() {
-                try { port = s.start(8080); server = s; }
+                try { port = s.start(8080); server = s; s.tidy(45000); }
                 catch (IOException e) { App.log("Server: " + e); trouble = "Phone control couldn't start: " + e.getMessage(); }
             } }, "start");
             t.start();
@@ -129,6 +131,7 @@ public class MainActivity extends Activity implements Piece.Host, WebServer.Play
         super.onResume();
         visible = true;
         immersive();
+        if (modes == null && Build.VERSION.SDK_INT >= 23) try { modes = Screen.modes(this); } catch (RuntimeException e) { App.log("Screen modes: " + e); }
         main.removeCallbacks(clock);
         if (lib == null) return;
         main.post(clock);
@@ -309,7 +312,7 @@ public class MainActivity extends Activity implements Piece.Host, WebServer.Play
         if (p == next) { drop(next); next = null; retry(); }
         else if (p == now) { main.removeCallbacks(advance); retry(); }
     }
-    private static String as(Library.Item i) { return i.id + i.live + i.fit; }
+    private static String as(Library.Item i) { return i.id + i.live + i.fit + i.file + i.still; }
     private void retry() {
         failures++;
         main.removeCallbacks(advance);
@@ -360,15 +363,60 @@ public class MainActivity extends Activity implements Piece.Host, WebServer.Play
             if (action.equals("next") || action.equals("previous") || action.equals("show")) wake();
             if (action.equals("next")) step(1);
             else if (action.equals("previous")) step(-1);
+            else if (action.equals("sharp-try") && modes != null && modes[2] != 0) {
+                // Goes back by itself unless someone confirms the picture is still there.
+                trying = true;
+                sharpScreen(true);
+                main.removeCallbacks(undo);
+                main.postDelayed(undo, 25000);
+            } else if (action.equals("sharp-keep") || action.equals("sharp-off")) {
+                boolean on = action.equals("sharp-keep") && trying;
+                main.removeCallbacks(undo);
+                trying = false;
+                sharpScreen(on);
+                try { lib.updateSettings(new JSONObject().put("hires", on)); } catch (Exception e) { say("Couldn't save: " + e.getMessage(), 5000); }
+                changed();
+            }
             else if (action.equals("hold")) setHeld(true);
             else if (action.equals("play")) setHeld(false);
             else if (action.equals("show")) { Library.Item i = lib.get(id); if (i != null) show(i); }
         } });
     }
     @Override public JSONObject status() throws JSONException {
-        return new JSONObject().put("showing", showing).put("held", heldCopy).put("asleep", asleepCopy).put("trouble", trouble).put("w", stageW).put("h", stageH).put("version", version());
+        return new JSONObject().put("showing", showing).put("held", heldCopy).put("asleep", asleepCopy).put("trouble", trouble).put("w", stageW).put("h", stageH).put("version", version()).put("screen", screen());
     }
     @Override public byte[] thumb(Library.Item i) { return Thumbs.get(lib, i); }
+    // ---- Screen resolution ----
+
+    private volatile int[] modes;
+    private volatile boolean trying;
+    private final Runnable undo = new Runnable() { public void run() { trying = false; sharpScreen(false); } };
+
+    /** What the art is drawn at, what the panel reports, and a sharper mode when the screen offers one. */
+    private JSONObject screen() throws JSONException {
+        int[] m = modes;
+        JSONObject o = new JSONObject().put("trying", trying).put("on", set != null && set.optBoolean("hires"));
+        String panel = panel();
+        if (panel.length() > 0) o.put("panel", panel);
+        if (m != null && m[2] != 0) o.put("best", m[3] + "x" + m[4]);
+        return o;
+    }
+    /** Many display boards note their panel's real size here even when Android itself runs smaller. */
+    private static String panel() {
+        for (String k : new String[]{"sys.display-size", "vendor.display-size"}) try {
+            String v = (String) Class.forName("android.os.SystemProperties").getMethod("get", String.class).invoke(null, k);
+            if (v != null && v.trim().matches("\\d{3,5}x\\d{3,5}")) return v.trim();
+        } catch (Exception e) { }
+        return "";
+    }
+    private void sharpScreen(boolean on) {
+        if (Build.VERSION.SDK_INT < 23) return;
+        try {
+            if (modes == null) modes = Screen.modes(this);
+            Screen.use(this, on ? modes[2] : 0);
+        } catch (RuntimeException e) { App.log("Screen mode: " + e); }
+    }
+
     private String version() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }

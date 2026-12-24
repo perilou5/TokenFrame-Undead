@@ -17,7 +17,7 @@ class Thumbs {
                 try { in.readFully(b); } finally { in.close(); }
                 return b;
             }
-            Bitmap bm = Library.VIDEO.equals(Library.typeFor(use)) ? video(art) : Pictures.load(art, 240, 240);
+            Bitmap bm = Library.VIDEO.equals(Library.typeFor(use)) ? video(art) : Pictures.load(art, 240, 240, true);
             if (bm == null) return null;
             float s = Math.min(1f, 360f / Math.max(bm.getWidth(), bm.getHeight()));
             Bitmap out = Bitmap.createBitmap(Math.max(1, Math.round(bm.getWidth() * s)), Math.max(1, Math.round(bm.getHeight() * s)), Bitmap.Config.ARGB_8888);

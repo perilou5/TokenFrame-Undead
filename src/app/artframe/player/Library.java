@@ -18,6 +18,12 @@ public class Library {
         /** "" follows the Display setting; "fill" or "whole" is for this piece only. */
         public String fit = "";
         public boolean hidden, live = true;
+        /** Pixels of the file (or of a live piece's still), whether it moves, and the person's own shape if they corrected it. */
+        public int w, h;
+        public boolean moves, measured;
+        public String shape = "";
+        /** Which round of looking for the sharpest file this NFT has been through. */
+        public int quality;
         public long size;
         JSONObject json() throws JSONException {
             JSONObject o = new JSONObject();
@@ -26,6 +32,7 @@ public class Library {
             o.put("hidden", hidden); o.put("size", size);
             o.put("nft", nft); o.put("collection", collection); o.put("still", still); o.put("live", live); o.put("fit", fit);
             o.put("artist", artist); o.put("tag", tag);
+            o.put("w", w); o.put("h", h); o.put("moves", moves); o.put("measured", measured); o.put("shape", shape); o.put("quality", quality);
             return o;
         }
         static Item from(JSONObject o) {
@@ -36,6 +43,8 @@ public class Library {
             i.nft = o.optString("nft"); i.collection = o.optString("collection"); i.still = o.optString("still");
             i.live = o.optBoolean("live", true); i.fit = o.optString("fit");
             i.artist = o.optString("artist"); i.tag = o.optBoolean("tag", true);
+            i.w = o.optInt("w"); i.h = o.optInt("h"); i.moves = o.optBoolean("moves"); i.measured = o.optBoolean("measured");
+            i.shape = o.optString("shape"); i.quality = o.optInt("quality");
             return i;
         }
     }
@@ -149,6 +158,8 @@ public class Library {
             o.put("background", "#000000"); o.put("sound", false); o.put("tag", "always");
             // New installs ask for the code on the frame's screen, once per browser.
             o.put("askCode", true);
+            // On only after a person has seen the sharper screen mode work.
+            o.put("hires", false);
             o.put("sleep", false); o.put("sleepFrom", "23:00"); o.put("sleepTo", "07:00");
         } catch (JSONException e) { throw new IllegalStateException(e); }
         return o;
@@ -157,7 +168,7 @@ public class Library {
     private void applySettings(JSONObject s) {
         try {
             if (s.has("seconds")) settings.put("seconds", Math.max(5, Math.min(86400, s.optInt("seconds", 60))));
-            for (String k : new String[]{"shuffle", "fill", "sound", "sleep", "askCode"})
+            for (String k : new String[]{"shuffle", "fill", "sound", "sleep", "askCode", "hires"})
                 if (s.has(k)) settings.put(k, s.optBoolean(k));
             int r = s.optInt("rotation", -1);
             if (r == 0 || r == 90 || r == 180 || r == 270) settings.put("rotation", r);
@@ -220,6 +231,8 @@ public class Library {
         if (main.page != null) { i.type = WEB; i.url = main.page; }
         else { i.type = typeFor("x." + main.ext); i.file = place(main, i.id); i.size = new File(dir, i.file).length(); }
         if (i.type.equals(WEB) && still != null && still != main) i.still = place(still, i.id + "s");
+        i.quality = QUALITY;
+        measure(i);
         items.add(i);
         JSONObject e = edits.optJSONObject(nft);
         if (e != null) { edit(i, e); edits.remove(nft); }
@@ -228,6 +241,61 @@ public class Library {
         save();
         return i;
     }
+    /** Raised when the search for sharper files improves, so older pieces get checked again. */
+    static final int QUALITY = 1;
+
+    private static void shape(Item i, JSONObject o) {
+        String s = o.optString("shape");
+        if (s.equals("") || s.equals("portrait") || s.equals("landscape") || s.equals("square")) i.shape = s;
+    }
+    File shown(Item i) {
+        String f = i.type.equals(WEB) ? i.still : i.file;
+        return f.length() == 0 ? null : new File(dir, f);
+    }
+    private void measure(Item i) {
+        File f = shown(i);
+        if (f != null && !f.isFile()) return;
+        Measure m = f == null ? new Measure() : Measure.of(f);
+        i.w = m.w; i.h = m.h; i.moves = m.moves; i.measured = true;
+    }
+    /** Measures art that was hung before sizes were kept. Reads files without holding up the frame. */
+    boolean measureAll() throws IOException {
+        boolean any = false;
+        for (Item i : all()) if (!i.measured) { measure(i); any |= i.measured; }
+        if (any) synchronized (this) { save(); }
+        return any;
+    }
+    public synchronized List<String> unchecked() {
+        List<String> l = new ArrayList<String>();
+        for (Item i : items) if (i.nft.length() > 0 && i.quality < QUALITY) l.add(i.nft);
+        return l;
+    }
+    public synchronized Item byNft(String nft) {
+        for (Item i : items) if (i.nft.equals(nft)) return i;
+        return null;
+    }
+    /** Swaps in a sharper file for a piece already on the frame. Null means nothing better was found. */
+    public synchronized boolean sharpen(String nft, Fetcher.Got better) throws IOException {
+        Item i = byNft(nft);
+        if (i == null) return false;
+        if (better != null) {
+            boolean web = i.type.equals(WEB);
+            String old = web ? i.still : i.file, type = typeFor("x." + better.ext);
+            // A new name each time, so nothing on screen or in a browser's memory gets mixed up.
+            String now = place(better, i.id + (web ? "s" : "") + Integer.toString(rnd.nextInt(46656), 36));
+            if (web) i.still = now; else { i.file = now; i.type = type; i.size = new File(dir, now).length(); }
+            measure(i);
+            new File(dir, i.id + ".thumb").delete();
+            i.quality = QUALITY;
+            save();
+            if (old.length() > 0) new File(dir, old).delete();
+            return true;
+        }
+        i.quality = QUALITY;
+        save();
+        return false;
+    }
+
     private static void edit(Item i, JSONObject o) {
         String n = o.optString("name").trim(), a = o.optString("artist").trim(), f = o.optString("fit");
         if (n.length() > 0) i.name = n.length() > 200 ? n.substring(0, 200) : n;
@@ -235,6 +303,7 @@ public class Library {
         i.tag = o.optBoolean("tag", true);
         i.live = o.optBoolean("live", true);
         i.hidden = o.optBoolean("hidden");
+        shape(i, o);
         i.fit = f.equals("fill") || f.equals("whole") ? f : "";
     }
     /** Applies a saved setup and returns the NFTs it needs that aren't here yet. */
@@ -380,6 +449,7 @@ public class Library {
         i.id = newId(); i.type = type; i.url = "";
         i.name = baseName(name); i.file = i.id + "." + ext(name); i.size = part.length();
         if (!part.renameTo(new File(dir, i.file))) { part.delete(); throw new IOException("Can't store the file"); }
+        measure(i);
         items.add(i);
         save();
         return i;
@@ -416,6 +486,7 @@ public class Library {
                 if (n.length() > 0) i.name = n.length() > 200 ? n.substring(0, 200) : n;
                 i.artist = a.length() > 200 ? a.substring(0, 200) : a;
                 i.tag = o.optBoolean("tag", true);
+                shape(i, o);
             } catch (JSONException e) { throw new IOException("Unreadable title"); }
         }
         else if (action.equals("live")) i.live = true;
